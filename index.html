@@ -2902,8 +2902,10 @@ function grantRewards() {
 }
 // celular: la mano vive entre el panel izquierdo y el botón Jugar, con 16 px de aire a cada lado (nunca se enciman)
 const CL_K = () => mS(1.22), PB_K = () => mS(1.26);
-function handBounds() { return { l: mEdgeL() - 6 + (160 - 8) * CL_K() + 16, r: mEdgeR() + 8 - 162 * PB_K() + (800 - 790) * PB_K() - 16 }; }
-function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(), b = handBounds(), w = Math.min(96 + 46 * q, (b.r - b.l - 4 * 12) / 5), mid = (b.l + b.r) / 2; return { x: mid + k * (w + 12), y: 462 - 42 * q, rot: 0, w }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
+// celular (mockup Combate_ref de Adal): franja inferior con caja de objetos+progreso+botones a la izq., mano al centro, Jugar carta a la der.
+const CBM = () => { const q = mK(), cs = (206 + 64 * q) / 270, bw = 270 * cs, bh = 162 * cs, bx = mEdgeL() - 8, by = 540 - 14 - bh, pw = 140 + 36 * q, ph = 46 + 6 * q, px = mEdgeR() + 6 - pw, py = 540 - 40 - ph; return { cs, bx, by, bw, bh, px, py, pw, ph }; };
+function handBounds() { if (MOBILE) { const g = CBM(); return { l: g.bx + g.bw + 14, r: g.px - 14 }; } return { l: mEdgeL() - 6 + (160 - 8) * CL_K() + 16, r: mEdgeR() + 8 - 162 * PB_K() + (800 - 790) * PB_K() - 16 }; }
+function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(), b = handBounds(), w = Math.min(100 + 18 * q, (b.r - b.l - 4 * 12) / 5), mid = (b.l + b.r) / 2; return { x: mid + k * (w + 12), y: Math.round(540 - 18 - cardH(w) / 2), rot: 0, w }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
 const REV = { w: 172, y: 214, x1: 388, x2: 572 }, STAGE_Y = 128, STAGE_W = 96;
 const FOE_HAND = { x: W - 30, y: 124 }; // debajo del aviso del rival
 function lowPos(a) { return { x: a.x / FXS, y: (FEET - 26) / FXS, g: FEET / FXS }; }
@@ -3074,7 +3076,7 @@ function drawCombat(dt, rdt = dt) {
   text('RONDA ' + C.game.round, 480, 24, 13, '#C7A66A', 'center', '700');
   const tm = C.phase === 'select' ? Math.max(0, Math.ceil(C.timer)) : '-';
   text(String(tm), 480, 50, 28, C.phase === 'select' && C.timer < 6 ? '#ff8a6a' : PAL.parch, 'center', '700'); };
-  if (!MOBILE) roundBox(); else { const k = mS(1.35); mPiece(420, 4, 120, 70, 480 - 60 * k, 6, k, roundBox); }
+  if (!MOBILE) roundBox(); else { const k = mS(1.35); mPiece(420, 4, 120, 70, 480 - 60 * k, 6, k, roundBox); const cy = Math.round(6 + 36 * k); for (const d of [-1, 1]) { const x0 = 480 + d * (60 * k + 6); ctx.fillStyle = 'rgba(217,181,106,.6)'; ctx.fillRect(Math.min(x0, x0 + d * 62), cy, 62, 1); lDiamond(x0 + d * 14, cy + 0.5); lDiamond(x0 + d * 46, cy + 0.5); } } // adornos a los lados (mockup de Adal)
 
   // mano del rival
   const nf = C.game.p2.hand.length;
@@ -3124,9 +3126,23 @@ function drawCombat(dt, rdt = dt) {
   btn('', 66, 492, 44, 40, () => { overlay = 'rules'; }, { icon: 'help' });
   if (!C.game.over) btn('', 116, 492, 44, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' });
     };
-  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = CL_K(); mPiece(8, 330, 160, 208, mEdgeL() - 6, 540 - 4 - 208 * k, k, leftCl); } }
+  const leftClM = () => { // caja única 270x162 (coordenadas virtuales)
+    rr(0, 4, 270, 162, 12); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(0, 0, 270, 162, 12); { const g = ctx.createLinearGradient(0, 0, 0, 162); g.addColorStop(0, 'rgba(30,26,46,.94)'); g.addColorStop(1, 'rgba(16,14,26,.96)'); ctx.fillStyle = g; ctx.fill(); }
+    ctx.strokeStyle = 'rgba(217,181,106,.65)'; ctx.lineWidth = 1.5; rr(0.75, 0.75, 268.5, 160.5, 11.5); ctx.stroke();
+    if (!C.online && C.tac) drawTacBar({ x: 6, y: 42, w: 144, h: 50, label: [78, 22], box: false }); else text('Sin objetos', 78, 66, 12, '#8a93a6', 'center', '600', false);
+    ctx.fillStyle = 'rgba(217,181,106,.3)'; ctx.fillRect(156, 12, 1, 84); ctx.fillRect(12, 104, 246, 1);
+    { ctx.font = `700 13px ${FONT}`; const lw = ctx.measureText('Progreso').width; text('Progreso', 213 - lw / 2 + 10, 22, 13, '#f2e6cc', 'left', '700', false); ctx.save(); ctx.translate(213 - lw / 2 - 6, 22); ctx.scale(0.8, 0.8); menuIcon('swords', 0, 0, '#e9c983'); ctx.restore(); }
+    for (let i = 0; i < 3; i++) { const cx = 183 + i * 30, cy = 67, on = i < prog; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.fillStyle = '#0b1115'; ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 7); ctx.fillStyle = on ? '#C7A66A' : '#22323c'; ctx.fill(); if (on) { ctx.fillStyle = '#fbe6b4'; ctx.fillRect(cx - 4, cy - 6, 5, 2); } }
+    btn('', 14, 114, 52, 40, () => Sfx.toggle(), { icon: 'sound' });
+    btn('', 76, 114, 52, 40, () => { overlay = 'rules'; }, { icon: 'help' });
+    if (!C.game.over) btn('', 138, 114, 52, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' }); };
+  if (MOBILE && C.phase !== 'end') { // franja inferior detrás de la mano
+    const g0 = CBM(), y0 = g0.by - 8; const g = ctx.createLinearGradient(0, y0, 0, 540); g.addColorStop(0, 'rgba(12,10,22,.55)'); g.addColorStop(0.25, 'rgba(12,10,22,.82)'); g.addColorStop(1, 'rgba(10,8,18,.92)');
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = g; ctx.fillRect(-OX, y0, W + 2 * OX, 540 - y0); ctx.restore();
+    ctx.fillStyle = 'rgba(217,181,106,.35)'; ctx.fillRect(-OX, y0, W + 2 * OX, 1); }
+  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const g = CBM(); mPiece(0, 0, 270, 162, g.bx, g.by, g.cs, leftClM); } }
   if (MOBILE && C.tacInfo && C.phase === 'select' && tNow - C.tacInfoT < 3.6 && TAC[C.tacInfo]) { // celular: no hay "hover", el objeto tocado se explica en una burbuja
-    const t = TAC[C.tacInfo], q = Ez.out(clamp01((tNow - C.tacInfoT) / 0.18)) * clamp01((3.6 - (tNow - C.tacInfoT)) / 0.3), k = CL_K(), bx = mEdgeL() - 2, by = 540 - 4 - 208 * k - 70;
+    const t = TAC[C.tacInfo], q = Ez.out(clamp01((tNow - C.tacInfoT) / 0.18)) * clamp01((3.6 - (tNow - C.tacInfoT)) / 0.3), k = CL_K(), bx = mEdgeL() - 2, by = CBM().by - 64;
     const l3 = C.tacInfo === 'lens' && !C.tac.used ? 'Toca otra vez para usarla' : C.tac.armed === C.tacInfo ? 'Lista: va con tu próxima carta' : '';
     ctx.font = `600 13px ${FONT}`; const tw = Math.max(ctx.measureText(t.d).width, ctx.measureText(t.name + ' · ' + t.when).width + 10, l3 ? ctx.measureText(l3).width : 0) + 28, bh = l3 ? 70 : 52;
     ctx.save(); ctx.globalAlpha = q; ctx.translate(0, (1 - q) * 6); rr(bx, by - (bh - 52), tw, bh, 10); ctx.fillStyle = 'rgba(14,12,32,.95)'; ctx.fill(); ctx.strokeStyle = '#d9b56a'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -3135,7 +3151,9 @@ function drawCombat(dt, rdt = dt) {
   if (C.phase === 'select') {
     const playB = () => { btn('Jugar carta', 800, 456, 144, 52, confirmCard, { gold: true, disabled: C.sel < 0 || !!C.waitFoe, size: 16, icon: 'play' });
     hintText(C.waitFoe ? 'Esperando al rival…' : C.sel < 0 ? 'Elige una carta' : TOUCH ? 'Toca dos veces para jugar' : 'Doble clic para jugar', 872, 438); };
-    if (!MOBILE) playB(); else { const k = PB_K(); mPiece(790, 420, 162, 96, mEdgeR() + 8 - 162 * k, 540 - 22 - 96 * k, k, playB); }
+    if (!MOBILE) playB(); else { const g = CBM(), lab = C.waitFoe ? 'Esperando al rival…' : C.sel < 0 ? 'Elige una carta' : 'Toca dos veces para jugar', cx = g.px + g.pw / 2, ly = g.py - 22;
+      ctx.font = `700 14px ${FONT}`; let fs = 14, lw = ctx.measureText(lab).width; if (lw > g.pw - 8) { fs = 14 * (g.pw - 8) / lw; lw = g.pw - 8; } text(lab, cx, ly, fs, '#f2e6cc', 'center', '700', false); const sl = Math.max(0, Math.min(24, (g.pw - lw) / 2 - 12)); if (sl > 6) { ctx.fillStyle = 'rgba(217,181,106,.6)'; ctx.fillRect(cx - lw / 2 - 10 - sl, ly, sl, 1); ctx.fillRect(cx + lw / 2 + 10, ly, sl, 1); }
+      btn('Jugar carta', g.px, g.py, g.pw, g.ph, confirmCard, { gold: true, disabled: C.sel < 0 || !!C.waitFoe, size: 19, icon: 'play' }); }
   }
   drawCinema(rdt);
   drawVS(); uiStep(rdt);
@@ -3554,11 +3572,12 @@ function tacTap(k) {
   if (k === 'lens') { const h = C.game.p2.hand; T.peekId = h[Math.floor(Math.random() * h.length)]; Meta.P.tac.lens = n - 1; Meta.save(); T.used = 'lens'; Sfx.select(); return; }
   T.armed = T.armed === k ? null : k; Sfx.select();
 }
-function drawTacBar() {
+function drawTacBar(o = {}) {
   if (C.online || !C.tac) return;
-  const T = C.tac, inv = Meta.P.tac || {}, x = 16, y = 384, w = 144, h = 46, sel = C.phase === 'select' && !C.waitFoe;
-  pxBox(x, y, w, h, BOX.panel, { c: 4 });
-  hintText(T.used ? 'Objeto usado' : 'Objetos (1 uso)', 88, 374);
+  const T = C.tac, inv = Meta.P.tac || {}, x = o.x ?? 16, y = o.y ?? 384, w = o.w ?? 144, h = o.h ?? 46, sel = C.phase === 'select' && !C.waitFoe;
+  if (o.box !== false) pxBox(x, y, w, h, BOX.panel, { c: 4 });
+  if (o.label) { const lt = T.used ? 'Objeto usado' : 'Objetos (1 uso)'; ctx.font = `700 12.5px ${FONT}`; const lw = ctx.measureText(lt).width + 22, lx = o.label[0] - lw / 2, ly = o.label[1]; rr(lx, ly - 12, lw, 24, 12); ctx.fillStyle = 'rgba(10,10,22,.9)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.45)'; ctx.lineWidth = 1; ctx.stroke(); text(lt, o.label[0], ly + 0.5, 12.5, '#f2e6cc', 'center', '700', false); }
+  else hintText(T.used ? 'Objeto usado' : 'Objetos (1 uso)', 88, 374);
   TAC_KEYS.forEach((k, i) => { const cx = x + 26 + i * 46, cy = y + h / 2, n = inv[k] || 0, ok = sel && !T.used && n > 0, on = T.armed === k || T.used === k, hv = ok && hovering(cx - 20, cy - 20, 40, 40);
     if (on) { pxPath(cx - 20, cy - 20, 40, 40, 6); ctx.fillStyle = 'rgba(233,201,131,.35)'; ctx.fill(); }
     ctx.save(); ctx.globalAlpha *= n > 0 && (!T.used || T.used === k) ? 1 : 0.35; drawTacIcon(k, cx, cy - (hv ? 2 : 0), 34); ctx.restore();
@@ -7358,7 +7377,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.109';
+const GAME_VER = 'v0.110';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
