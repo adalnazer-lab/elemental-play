@@ -1,3 +1,4 @@
 # Elemental: The Lost Masters
 
-Versión jugable del prototipo. Juega en https://adalnazer-lab.github.io/elemental-play/
+- Web: https://adalnazer-lab.github.io/elemental-play/
+- Celular: https://adalnazer-lab.github.io/elemental-play/movil/
