@@ -2481,7 +2481,11 @@ cv.addEventListener('pointerdown', e => {
   TOUCH = e.pointerType === 'touch';
   Sfx.ensure(); const p = toLogical(e); mouse.x = p.x; mouse.y = p.y; mouse.down = true;
   if (fade.a > 0.3) return;
-  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.onClick(); return; } }
+  const inB = (b, pad) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad, big = b => b.w >= W - 1 && b.h >= H - 1;
+  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (!big(b) && inB(b, 0)) { b.onClick(); return; } }
+  // v0.83 celular: un dedo es más grande que el puntero; si el toque cae cerca de un botón (hasta 18 px), se toma el más cercano
+  if (TOUCH) { let best = null, bd = 18; for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (big(b)) continue; const dx = Math.max(b.x - p.x, 0, p.x - b.x - b.w), dy = Math.max(b.y - p.y, 0, p.y - b.y - b.h), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } } if (best) { best.onClick(); return; } }
+  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (big(b) && inB(b, 0)) { b.onClick(); return; } }
 });
 window.addEventListener('keydown', e => {
   Sfx.ensure();
@@ -7110,7 +7114,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.82';
+const GAME_VER = 'v0.83';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
