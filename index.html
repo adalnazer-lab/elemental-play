@@ -282,13 +282,35 @@ const Meta = (() => {
 const W = 960, H = 540;
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
-let scale = 1, dpr = 1;
+let scale = 1, dpr = 1, OX = 0, WW = W;
+// v0.81 pantallas anchas: el diseño sigue en 960x540 (centrado), pero el lienzo se ensancha hasta 21:9 y los fondos llenan los lados
 function fit() {
   dpr = window.devicePixelRatio || 1;
-  scale = Math.min(window.innerWidth / W, window.innerHeight / H);
-  cv.style.width = (W * scale) + 'px'; cv.style.height = (H * scale) + 'px';
-  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  const ar = window.innerWidth / Math.max(1, window.innerHeight);
+  WW = Math.round(Math.max(W, Math.min(H * 21 / 9, H * ar))); OX = (WW - W) / 2;
+  scale = Math.min(window.innerWidth / WW, window.innerHeight / H);
+  cv.style.width = (WW * scale) + 'px'; cv.style.height = (H * scale) + 'px';
+  cv.width = Math.round(WW * scale * dpr); cv.height = Math.round(H * scale * dpr);
 }
+function baseT() { ctx.setTransform(scale * dpr, 0, 0, scale * dpr, OX * scale * dpr, 0); }
+// lo que se dibuja a pantalla completa (fondos, velos) se extiende solo a los lados anchos
+(function () {
+  const fr = ctx.fillRect.bind(ctx), cr = ctx.clearRect.bind(ctx), di = ctx.drawImage.bind(ctx);
+  const isBase = () => { if (!OX) return false; const m = ctx.getTransform(), k = scale * dpr; return Math.abs(m.a - k) < 1e-6 && Math.abs(m.d - k) < 1e-6 && !m.b && !m.c && Math.abs(m.e - OX * k) < 0.5 && Math.abs(m.f) < 0.5; };
+  const full = (x, y, w, h) => x <= 0.5 && y <= 0.5 && x + w >= W - 0.5 && y + h >= H - 0.5, wide = (x, w) => x <= 0.5 && x + w >= W - 0.5;
+  ctx.fillRect = function (x, y, w, h) { if (wide(x, w) && isBase()) return fr(-OX, y, w + 2 * OX, h); return fr(x, y, w, h); };
+  ctx.clearRect = function (x, y, w, h) { if (wide(x, w) && isBase()) return cr(-OX, y, w + 2 * OX, h); return cr(x, y, w, h); };
+  ctx.drawImage = function (im, ...a) {
+    let sx = 0, sy = 0, sw, sh, dx, dy, dw, dh;
+    if (a.length === 4) { [dx, dy, dw, dh] = a; sw = im.naturalWidth || im.width; sh = im.naturalHeight || im.height; }
+    else if (a.length === 8) [sx, sy, sw, sh, dx, dy, dw, dh] = a;
+    else return di(im, ...a);
+    if (!(full(dx, dy, dw, dh) && isBase())) return di(im, ...a);
+    // cubrir: ensanchar el destino y recortar arriba/abajo de la fuente para no deformar
+    const nw = dw + 2 * OX, k = dw / nw, nsh = sh * k, nsy = sy + (sh - nsh) * 0.5;
+    return di(im, sx, nsy, sw, nsh, dx - OX, dy, nw, dh);
+  };
+})();
 window.addEventListener('resize', fit); fit();
 // v0.80: los lados que sobran en pantallas alargadas se rellenan con la misma imagen del juego, ampliada y difuminada
 const gbg = document.createElement('canvas'); gbg.id = 'gbg'; gbg.width = 48; gbg.height = 27; document.body.insertBefore(gbg, document.body.firstChild);
@@ -2445,7 +2467,7 @@ function arrow(x, y, dirn, onClick, s = 14) {
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(x - dirn * s * 0.6, y - s + 3); ctx.lineTo(x + dirn * s * 0.6, y + 3); ctx.lineTo(x - dirn * s * 0.6, y + s + 3); ctx.fill();
   ctx.fillStyle = hov ? '#fbe6b4' : '#C7A66A'; ctx.beginPath(); ctx.moveTo(x - dirn * s * 0.6, y - s); ctx.lineTo(x + dirn * s * 0.6, y); ctx.lineTo(x - dirn * s * 0.6, y + s); ctx.fill();
 }
-function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
+function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale - OX, y: (e.clientY - r.top) / scale }; }
 cv.addEventListener('pointermove', e => { const p = toLogical(e); mouse.x = p.x; mouse.y = p.y; });
 cv.addEventListener('pointerup', e => { mouse.down = false; if (e.pointerType === 'touch') { mouse.x = -999; mouse.y = -999; } });
 cv.addEventListener('pointercancel', () => { mouse.down = false; mouse.x = -999; mouse.y = -999; });
@@ -3149,7 +3171,7 @@ let last = performance.now(), fontsReady = false, frameDt = 1 / 60;
 setTimeout(() => { fontsReady = true; }, 2500);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; tNow += dt; frameDt = dt;
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  baseT();
   ctx.clearRect(0, 0, W, H); buttons = [];
   shake = Math.max(0, shake - dt * 30);
   if (loaded < toLoad.length || !fontsReady) { ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#C7A66A'; ctx.fillRect(380, 268, 200 * loaded / toLoad.length, 4); requestAnimationFrame(frame); return; }
@@ -7021,7 +7043,7 @@ function drawTitleArt(t) {
   tpxDraw();
   pxLayer(PZ, false, () => drawWorldFx());
   ctx.restore();
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  baseT();
   const vg = ctx.createRadialGradient(W / 2, H / 2, 240, W / 2, H / 2, 640); vg.addColorStop(0, 'rgba(8,8,20,0)'); vg.addColorStop(1, `rgba(8,8,20,${t < 4 ? 0.55 : 0.38})`);
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   // rótulos de relevo
@@ -7084,7 +7106,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.80';
+const GAME_VER = 'v0.81';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
