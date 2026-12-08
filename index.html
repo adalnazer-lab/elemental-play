@@ -2756,14 +2756,14 @@ function drawCollection() {
 // Colección en celular = mockup de Adal: título y filtros arriba, 3 cartas grandes en carrusel (deslizar o flechas), puntos abajo
 const COLLK = {};
 function drawCollectionM() {
-  const EL = mEdgeL(), ER = mEdgeR(), aw = 44, ag = 12, avail = ER - EL - 2 * (aw + ag), sp = Math.min(269, avail / 3), cw = Math.round(Math.min(238, sp - 26, (540 - 190 - 70) / CARD_AR)), x0 = 480 - sp * 1.5 - 4, x1 = 480 + sp * 1.5 + 4;
-  const L = Math.max(EL, x0 - aw - ag + 4), R = Math.min(ER, x1 + aw + ag - 4);
+  const EL = mEdgeL(), ER = mEdgeR(), aw = 44, ag = 14, avail = ER - EL - 2 * (aw + ag), cw = Math.round(Math.min(238, (avail - 48) / 3, (540 - 190 - 70) / CARD_AR)), sp = cw + 24, x0 = 480 - sp * 1.5, x1 = 480 + sp * 1.5;
+  const L = Math.round(480 - (sp + cw / 2 + ag) - aw), R = Math.round(480 + (sp + cw / 2 + ag) + aw); // título y botón alineados con las flechas
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; text('CARTAS', L, 86, 11.5, '#d9b56a', 'left', '700', false); ctx.restore(); ctx.fillStyle = 'rgba(217,181,106,.7)'; ctx.fillRect(L + 66, 86, 30, 1.5);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; text('Colección', L, 120, 34, '#ffffff', 'left', '800', false);
   const list = Rules.CARDS.filter(c => collFilter === 'all' || c.el === collFilter);
   text(`${list.length} cartas  •  Toca una carta para ver sus detalles.`, L, 150, 13, '#f0f2f8', 'left', '600', false); ctx.restore();
   { const HW = 148, HX = R - HW, hv = hovering(HX, 103, HW, 37); lobbyFrame(HX, 103, HW, 37, hv); menuIcon('help', HX + 24, 121.5, '#f0d28c'); text('Cómo jugar', HX + 86, 122, 14, '#fff4dc', 'center', '700', false); hit(HX, 103, HW, 37, () => { overlay = 'rules'; Sfx.click(); }); }
-  const tabs = [['all', 'Todas'], ['fire', 'Fuego'], ['water', 'Agua'], ['grass', 'Planta']]; let tx = L + 322;
+  const tabs = [['all', 'Todas'], ['fire', 'Fuego'], ['water', 'Agua'], ['grass', 'Planta']]; ctx.font = `800 34px ${FONT}`; let tx = Math.round(L + ctx.measureText('Colección').width + 40);
   tabs.forEach(([k, l]) => { ctx.font = `700 14.5px ${FONT}`; const w = Math.round(ctx.measureText(l).width + 56), on = collFilter === k, hv = hovering(tx, 104, w, 37);
     rr(tx, 106, w, 37, 18.5); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill(); rr(tx, 104, w, 37, 18.5); ctx.fillStyle = on ? '#fff1d6' : hv ? 'rgba(40,36,64,.95)' : 'rgba(22,20,42,.88)'; ctx.fill(); ctx.strokeStyle = on ? '#e9c983' : 'rgba(150,160,200,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
     if (k !== 'all') elemIcon(k, tx + 21, 122.5, 19); else { ctx.fillStyle = on ? '#2a1c10' : '#d8cfbc'; for (const [a, b] of [[0, 0], [7, 0], [0, 7], [7, 7]]) ctx.fillRect(tx + 14 + a, 116 + b, 6, 6); }
@@ -7181,7 +7181,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.90';
+const GAME_VER = 'v0.91';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7548,7 +7548,8 @@ function drawDeckM(d, pw, unl) {
   LCAP('Cartas / Constructor', XL + 33, 77, '#d9b56a');
   text('Tu mazo', XL + 33, 102, 30, '#fff4dc', 'left', '800', false);
   text('Filtra por elemento y elige las cartas que quieres llevar a la arena.', XL + 33, 124, 12, '#c8cfdc', 'left', '500', false);
-  const aw = 32, ag = 8, x0 = XL + 26 + aw + ag, x1 = PX - 12 - aw - ag, sp = Math.min(200, (x1 - x0) / 3), cw = Math.round(Math.min(180, sp - 16, 196 / CARD_AR)), cy = 300, RC = (x0 + x1) / 2 + sp + cw / 2 + 14 + aw;
+  // carrusel alineado al borde izquierdo del título: flecha izq. empieza en XL+33, flecha der. termina antes del panel
+  const aw = 36, ag = 12, LX = XL + 33, span = PX - 24 - LX, cw = Math.round(Math.min(180, 196 / CARD_AR, (span - 2 * (aw + ag) - 32) / 3)), sp = cw + 16, ex = sp + cw / 2 + ag, mid = LX + aw + ex, x0 = mid - sp * 1.5, x1 = mid + sp * 1.5, cy = 300, RC = mid + ex + aw;
   { const bw = 172, bx = Math.round(RC - bw), by = 136.5, hv = hovering(bx, by, bw, 32); lobbyFrame(bx, by, bw, 32, hv); menuIcon('retry', bx + 22, by + 16, hv ? '#fbe6b4' : '#e9c983'); text('Mazo inicial', bx + 40, by + 16.5, 14, hv ? '#fff4dc' : '#f2e6cc', 'left', '700', false);
     hit(bx, by, bw, 32, () => { Meta.resetDeck(); deckMsg = { t: tNow, s: 'Mazo inicial restaurado', ok: true }; Sfx.flip(); }); }
   const tabs = [['fire', 'Fuego', 'fire', null], ['water', 'Agua', 'water', null], ['grass', 'Planta', 'grass', null]];
@@ -7559,7 +7560,7 @@ function drawDeckM(d, pw, unl) {
     ctx.font = `700 15px ${FONT}`; const lw = ctx.measureText(label).width, gx = tx + TW / 2 - (lw + 28) / 2; elemIcon(ic, gx + 10, ty + 16.5, 20); text(label, gx + 28, ty + 17, 15, on ? '#fff4dc' : '#e8dcc4', 'left', '700', false);
     hit(tx, ty, TW, 33, () => { DECKUI.el = el; DECKK.p = 0; if (el === 'grass' || el === 'fire') { const T = Object.keys(THEMES).find(k => THEMES[k].base === el); if (T && Meta.owns(THEMES[T].pack)) setTheme(T, th === T); } Sfx.select(); }); });
   const cards = Rules.CARDS.filter(c => c.el === DECKUI.el).sort((a, b) => a.pow - b.pow);
-  cardCarousel(DECKK, cards, x0, x1, cy, cw, sp, { aw, ah: 37, ag, dotsY: 442, dotsPill: false,
+  cardCarousel(DECKK, cards, x0, x1, cy, cw, sp, { aw, ah: 44, ag, dotsY: 442, dotsPill: false,
     cardOpt: c => ({ dim: !unl.includes(c.id) || (!d.includes(c.id) && d.length >= Meta.DECK_SIZE) }),
     deco: (c, x, y, w, h) => { const inD = d.includes(c.id);
       if (inD) { ctx.strokeStyle = '#e9c983'; ctx.lineWidth = 2.5; rr(x - w / 2 - 3, y - h / 2 - 3, w + 6, h + 6, 10); ctx.stroke(); const bx = x + w / 2 - 22, by = y - h / 2 - 8; rr(bx, by, 26, 26, 5); ctx.fillStyle = '#e9c983'; ctx.fill(); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx + 7, by + 13); ctx.lineTo(bx + 11.5, by + 18); ctx.lineTo(bx + 19, by + 8); ctx.stroke(); }
@@ -8184,7 +8185,7 @@ function drawShop() {
 
 // ---- Tienda en celular = mockup de Adal (20:9): título grande, pestañas con icono y texto, 3 tarjetas grandes, ficha grande a la derecha bajo el puesto ----
 // fondo un poco más cerca y más arriba para que el puesto quede arriba a la derecha y el artículo se vea sobre la ficha
-function shopMZ() { const z = Math.max(1.15, WW / 960); return [z, (245 - 278 * z) / (1 - z)]; }
+function shopMZ() { const z = Math.max(1.28, WW / 960); return [z, (208 - 278 * z) / (1 - z)]; }
 function shopMP(x, y) { const [z, ay] = shopMZ(); return [480 + (x - 480) * z, ay + (y - ay) * z]; }
 function drawShopM(T, eff) {
   const it0 = SHOP.sel;
@@ -8198,26 +8199,28 @@ function drawShopM(T, eff) {
   if (it) { const [z, ay] = shopMZ(), sprite = ['char', 'skin', 'gear', 'aura', 'acc'].includes(it.kind) || (it.kind === 'bundle' && it.char != null);
     const P = sprite ? [278, 0.86] : ({ holo: [268, 0.68], pack: [256, 0.82], map: [292, 0.55], tac: [262, 1], bundle: [262, 0.66] })[it.kind] || [262, 0.8];
     ctx.save(); ctx.translate(480, ay); ctx.scale(z, z); ctx.translate(-480, -ay); ctx.beginPath(); ctx.rect(612, 118, 290, 186); ctx.clip(); ctx.translate(758, P[0]); ctx.scale(P[1], P[1]); SHOP.inStall = true; itemPreview(it, 0, 0, true); SHOP.inStall = false; ctx.restore(); }
+  // rejilla (marco virtual): margen 40, columna izq. 40..796, medianil 24, ficha 820..1164; flecha 44 + 12 = columna de icono, el contenido empieza en 96
+  const ML = 40, MR = 1164, FW = 344, FX = MR - FW, R1 = FX - 24, AW = 44, CX0 = ML + AW + 12, CX1 = R1 - AW - 12, TOPC = 218, TH = 252;
   uiPush(ox, oy, ks);
-  // cabecera
-  { ctx.save(); ctx.translate(89, 114); ctx.scale(1.7, 1.7); menuIcon('bag', 0, 0, '#f0c45a'); ctx.restore();
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', 136, 108, 46, '#fff4dc', 'left', '800', false); text(SHOP_SUB[eff] || '', 139, 143, 14.5, '#e2e4ee', 'left', '500', false); ctx.restore(); }
+  // cabecera: icono en la columna de la flecha, título y subtítulo alineados con las tarjetas
+  { ctx.save(); ctx.translate(ML + AW / 2, 104); ctx.scale(1.6, 1.6); menuIcon('bag', 0, 0, '#f0c45a'); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', CX0 - 2, 102, 44, '#fff4dc', 'left', '800', false); text(SHOP_SUB[eff] || '', CX0, 136, 14.5, '#e2e4ee', 'left', '500', false); ctx.restore(); }
   // sub-filtros (objetos: cabeza/mano; packs) a la derecha de la cabecera
-  { let rx = 811; const subs = SHOP.tab === 'items' ? GEAR_SLOTS.slice().reverse().map(s => [s, SLOT_NAME[s], SLOT_ICON[s]]) : SHOP.tab === 'packs' ? PACK_SUB.slice().reverse().map(([s, l]) => [s, l, null]) : [];
+  { let rx = R1; const subs = SHOP.tab === 'items' ? GEAR_SLOTS.slice().reverse().map(s => [s, SLOT_NAME[s], SLOT_ICON[s]]) : SHOP.tab === 'packs' ? PACK_SUB.slice().reverse().map(([s, l]) => [s, l, null]) : [];
     ctx.font = `700 13px ${FONT}`;
     subs.forEach(([s, l, ic]) => { const w = Math.round(ctx.measureText(l).width + (ic != null ? 52 : 30)), x = rx - w, on = SHOP.tab === 'items' ? SHOP.slot === s : SHOP.psub === s;
-      shopPill(l, x, 124, w, 32, on, () => { if (SHOP.tab === 'items') { if (SHOP.slot !== s) { SHOP.slot = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } } else if (SHOP.psub !== s) { SHOP.psub = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }, ic); rx = x - 8; }); }
+      shopPill(l, x, 104, w, 36, on, () => { if (SHOP.tab === 'items') { if (SHOP.slot !== s) { SHOP.slot = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } } else if (SHOP.psub !== s) { SHOP.psub = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }, ic); rx = x - 8; }); }
   // pestañas: icono + texto en una fila, de 59 a 811
-  { const gap = 7, n = SHOP_TABS.length, X0 = 59, X1 = 811; ctx.font = `700 14px ${FONT}`; const lw = SHOP_TABS.map(([, l]) => ctx.measureText(l).width + 50), tot = lw.reduce((a, b) => a + b, 0), extra = (X1 - X0 - gap * (n - 1) - tot) / n; let x = X0;
-    SHOP_TABS.forEach(([id, l, ic], i) => { const w = lw[i] + extra, y = 166, h = 38, on = SHOP.tab === id, hv = !on && hovering(x, y, w, h);
+  { const gap = 8, n = SHOP_TABS.length, X0 = ML, X1 = R1; ctx.font = `700 14px ${FONT}`; const lw = SHOP_TABS.map(([, l]) => ctx.measureText(l).width + 36), tot = lw.reduce((a, b) => a + b, 0), extra = (X1 - X0 - gap * (n - 1) - tot) / n; let x = X0;
+    SHOP_TABS.forEach(([id, l, ic], i) => { const w = lw[i] + extra, y = 158, h = 44, on = SHOP.tab === id, hv = !on && hovering(x, y, w, h);
       rr(x, y + 3, w, h, 8); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
       rr(x, y, w, h, 8); if (on) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe29a'); g.addColorStop(1, '#d7a246'); ctx.fillStyle = g; } else ctx.fillStyle = hv ? 'rgba(38,36,72,.97)' : 'rgba(18,18,40,.92)'; ctx.fill();
       ctx.strokeStyle = on ? '#fff0c4' : hv ? 'rgba(240,206,140,.9)' : 'rgba(217,181,106,.55)'; ctx.lineWidth = 1.5; rr(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 7.5); ctx.stroke();
-      const col = on ? '#2a1c10' : hv ? '#fff4dc' : '#f0e8d6', cw2 = lw[i] - 14, sx = x + w / 2 - cw2 / 2; shopPx(ic, sx + 10, y + h / 2, col, 2.4); text(l, sx + 26, y + h / 2 + 0.5, 14, col, 'left', '700', false);
+      const col = on ? '#2a1c10' : hv ? '#fff4dc' : '#f0e8d6', cw2 = lw[i] - 8, sx = x + (w - cw2) / 2; shopPx(ic, sx + 9, y + h / 2, col, 2); text(l, sx + 24, y + h / 2 + 0.5, 14, col, 'left', '700', false); // icono y texto centrados como bloque dentro de la pestaña
       hit(x, y, w, h, () => { if (SHOP.tab !== id) { SHOP.tab = id; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }); x += w + gap; }); }
   // 3 tarjetas grandes
   const go = d => { SHOP.pg = (SHOP.pg + d + pages) % pages; SHOP.t0 = tNow; SHOP.sel = all[SHOP.pg * PER]; SHOP.pgFor = SHOP.sel; Sfx.click(); };
-  const list = all.slice(SHOP.pg * PER, SHOP.pg * PER + PER), gx = 101, gw = 653, gap = 14, tw = (gw - 2 * gap) / 3, th = 252, gy = 220;
+  const list = all.slice(SHOP.pg * PER, SHOP.pg * PER + PER), gx = CX0, gw = CX1 - CX0, gap = 16, tw = (gw - 2 * gap) / 3, th = TH, gy = TOPC;
   list.forEach((it, i) => {
     const k = ease(clamp01((T - i * 0.05) / 0.32)), on = SHOP.sel === it, x = Math.round(gx + i * (tw + gap)), y = gy + (1 - k) * 16, w = Math.round(tw);
     const hv = hovering(x, y, w, th), own = Meta.owns(it.id), C3 = RAR_BG[it.rar] || RAR_BG['Común'];
@@ -8235,19 +8238,19 @@ function drawShopM(T, eff) {
     ctx.restore();
     hit(x, y, w, th, () => { if (SHOP.sel !== it) { SHOP.sel = it; SHOP.pgFor = it; Sfx.select(); } });
   });
-  if (pages > 1) { lobbyArrow(42, 313, 43, 43, -1, () => go(-1), { p: 3 }); lobbyArrow(767, 313, 43, 43, 1, () => go(1), { p: 3 });
+  if (pages > 1) { lobbyArrow(ML, TOPC + TH / 2 - 24, AW, 48, -1, () => go(-1), { p: 3 }); lobbyArrow(R1 - AW, TOPC + TH / 2 - 24, AW, 48, 1, () => go(1), { p: 3 });
     const DS = 24, pw = pages * DS + 20, mid = gx + gw / 2, px = mid - pw / 2; rr(px, 479, pw, 26, 13); ctx.fillStyle = 'rgba(12,12,30,.72)'; ctx.fill();
     for (let p = 0; p < pages; p++) { const on = p === SHOP.pg, dx = mid + (p - (pages - 1) / 2) * DS; ctx.beginPath(); ctx.arc(dx, 492, on ? 7 : 5.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); hit(dx - DS / 2, 479, DS, 26, () => { SHOP.pg = p; SHOP.sel = all[p * PER]; SHOP.pgFor = SHOP.sel; Sfx.select(); }); } }
   uiPop();
   SWZ = { x: ox + gx * ks, y: oy + gy * ks, w: gw * ks, h: th * ks, t: tNow, K: SHOP, swipe: d => go(d) };
   // ficha del artículo (grande, abajo a la derecha)
-  if (it) { uiPush(ox, oy, ks); const x = 827, y = 267, w = 351, h = 232, L2 = x + 26; shopFrame(x, y, w, h, { r: 14 });
+  if (it) { uiPush(ox, oy, ks); const x = FX, y = TOPC, w = FW, h = TH, L2 = x + 24; shopFrame(x, y, w, h, { r: 14 });
     const rc = RAR_COL[it.rar] || '#b9c4d0', C3 = RAR_BG[it.rar] || RAR_BG['Común']; ctx.font = `800 12px ${FONT}`; const rl = (it.rar || 'Común').toUpperCase(), rw = ctx.measureText(rl).width + 24;
-    rr(L2, y + 17, rw, 22, 7); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1.2; ctx.stroke(); text(rl, L2 + rw / 2, y + 28.5, 12, '#ffffff', 'center', '800', false);
-    text((it.kind === 'gear' ? (it.slot === 'head' ? 'Objeto de cabeza' : 'Objeto de mano') : KIND_NAME[it.kind] || 'Objeto').toUpperCase(), L2 + rw + 14, y + 28.5, 12, rc, 'left', '800', false);
-    fitText(it.name, L2, y + 64, 32, '#fff4dc', w - 52, '800');
-    balancedLines(it.desc.join(' '), w - 46, 14.5).slice(0, 3).forEach((l, i) => text(l, L2, y + 92 + i * 20, 14.5, '#d6dae6', 'left', '500', false));
-    shopBuyButton(it, x + 20, y + 157, w - 40, 56, 21); uiPop(); }
+    rr(L2, y + 20, rw, 24, 7); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1.2; ctx.stroke(); text(rl, L2 + rw / 2, y + 32.5, 12, '#ffffff', 'center', '800', false);
+    text((it.kind === 'gear' ? (it.slot === 'head' ? 'Objeto de cabeza' : 'Objeto de mano') : KIND_NAME[it.kind] || 'Objeto').toUpperCase(), L2 + rw + 12, y + 32.5, 12, rc, 'left', '800', false);
+    fitText(it.name, L2, y + 70, 32, '#fff4dc', w - 48, '800');
+    balancedLines(it.desc.join(' '), w - 48, 14.5).slice(0, 3).forEach((l, i) => text(l, L2, y + 102 + i * 20, 14.5, '#d6dae6', 'left', '500', false));
+    shopBuyButton(it, x + 24, y + h - 24 - 56, w - 48, 56, 21); uiPop(); }
 }
 // ---- Evento: detalle de recompensas ----
 function drawEventInfo() {
@@ -8401,11 +8404,11 @@ function drawCharsM(ci, ch, P, owned) {
   drawSprite(ci, jk < 1 ? 'power' : (tNow % 7) > 5 ? 'victory' : 'idle', tNow, CX, TOP - 2 * ZB, 4.1 * ZB, false, { shadow: false, skin, acc: look.acc, lift: jump, sy: jk < 1 ? 1 + 0.06 * Math.sin(jk * Math.PI * 2) : 1 });
   uiPush(ox, oy, ks); const VX = (CX - ox) / ks;
   // cabecera
-  { const nOwn = CHARS.filter((c, i) => charOwned(i)).length; ctx.save(); ctx.translate(58, 101); ctx.scale(1.55, 1.55); menuIcon('char', 0, 0, '#f0d28c'); ctx.restore();
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Personajes', 92, 100, 38, '#ffffff', 'left', '800', false); text(nOwn + ' de ' + CHARS.length + ' desbloqueados', 94, 131, 15, '#e2e4ee', 'left', '500', false); ctx.restore(); }
+  { const nOwn = CHARS.filter((c, i) => charOwned(i)).length; ctx.save(); ctx.translate(40 + 22, 104); ctx.scale(1.6, 1.6); menuIcon('char', 0, 0, '#f0d28c'); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Personajes', 94, 102, 38, '#ffffff', 'left', '800', false); text(nOwn + ' de ' + CHARS.length + ' desbloqueados', 96, 132, 15, '#e2e4ee', 'left', '500', false); ctx.restore(); }
   // rejilla 3 x 3
   { const CPER = 9, cpages = Math.ceil(CHARS.length / CPER); if (CHSCR.cpage == null) CHSCR.cpage = Math.floor(ci / CPER); CHSCR.cpage = Math.max(0, Math.min(cpages - 1, CHSCR.cpage));
-    const TW = 90, TH = 94, GX = 46, GY = 150, SX = 98, SY = 101;
+    const TW = 90, TH = 94, GX = 40, GY = 158, SX = 98, SY = 100;
     CHARS.slice(CHSCR.cpage * CPER, CHSCR.cpage * CPER + CPER).forEach((c, j) => { const i = CHSCR.cpage * CPER + j;
       const x = GX + (j % 3) * SX, y = GY + Math.floor(j / 3) * SY, on = i === ci, own = charOwned(i), hv = hovering(x, y, TW, TH), yy = y - (hv && !on ? 2 : 0), im = IMG['portrait_' + c.id];
       if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,214,120,.6)'; ctx.shadowBlur = 14; rr(x, yy, TW, TH, 10); ctx.fillStyle = 'rgba(255,214,120,.25)'; ctx.fill(); ctx.restore(); }
@@ -8418,9 +8421,9 @@ function drawCharsM(ci, ch, P, owned) {
       if (!own) pxIcon('lock', x + TW - 20, yy + TH - 44, 1.6);
       if (own) fitTextC(c.name, x + TW / 2, yy + TH - 13, 15, '#ffffff', TW - 8); else { ctx.font = `800 14px ${FONT}`; const pw = ctx.measureText(c.price).width, px0 = x + TW / 2 - (pw + 18) / 2; shopCoin(px0 + 7, yy + TH - 13, 7); text(c.price, px0 + 18, yy + TH - 12.5, 14, '#ffe08a', 'left', '800', false); }
       hit(x, y, TW, TH, () => { if (CHSCR.i !== i) { CHSCR.i = i; CHSCR.skin = null; CHSCR.t0 = tNow; Sfx.select(); } }); });
-    if (cpages > 1) { const py = 462, gw = 3 * SX - 8; lobbyArrow(GX + 20, py, 42, 42, -1, () => { CHSCR.cpage = (CHSCR.cpage + cpages - 1) % cpages; Sfx.click(); }, { p: 3 }); lobbyArrow(GX + gw - 62, py, 42, 42, 1, () => { CHSCR.cpage = (CHSCR.cpage + 1) % cpages; Sfx.click(); }, { p: 3 });
-      text(`${CHSCR.cpage + 1} / ${cpages}`, GX + gw / 2, py + 12, 17, '#fff4dc', 'center', '800', false);
-      for (let k = 0; k < cpages; k++) { const dx = GX + gw / 2 + (k - (cpages - 1) / 2) * 16; ctx.beginPath(); ctx.arc(dx, py + 34, k === CHSCR.cpage ? 6 : 5, 0, 7); ctx.fillStyle = k === CHSCR.cpage ? '#ffd88a' : 'rgba(200,200,220,.4)'; ctx.fill(); } } }
+    if (cpages > 1) { const py = 462, gw = 3 * SX - 8; lobbyArrow(GX, py, 44, 44, -1, () => { CHSCR.cpage = (CHSCR.cpage + cpages - 1) % cpages; Sfx.click(); }, { p: 3 }); lobbyArrow(GX + gw - 44, py, 44, 44, 1, () => { CHSCR.cpage = (CHSCR.cpage + 1) % cpages; Sfx.click(); }, { p: 3 });
+      text(`${CHSCR.cpage + 1} / ${cpages}`, GX + gw / 2, py + 14, 17, '#fff4dc', 'center', '800', false);
+      for (let k = 0; k < cpages; k++) { const dx = GX + gw / 2 + (k - (cpages - 1) / 2) * 16; ctx.beginPath(); ctx.arc(dx, py + 36, k === CHSCR.cpage ? 6 : 5, 0, 7); ctx.fillStyle = k === CHSCR.cpage ? '#ffd88a' : 'rgba(200,200,220,.4)'; ctx.fill(); } } }
   // nombre, rareza, título, flechas y descripción
   { const rar = charRar(ch), rc = RAR_COL[rar]; ctx.font = `800 42px ${FONT}`; const nw = ctx.measureText(ch.name).width; elemIcon(ch.icon, VX - nw / 2 - 26, 104, 34); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; text(ch.name, VX + 14, 104, 42, '#ffffff', 'center', '800', false); ctx.restore();
     ctx.font = `800 13px ${FONT}`; const tag = (rar + ' · ' + (EL_NAME[ch.icon] || '')).toUpperCase(), tw = ctx.measureText(tag).width + 32; rr(VX - tw / 2, 128, tw, 25, 12.5); ctx.fillStyle = 'rgba(14,12,30,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke(); text(tag, VX, 141, 13, rar === 'Común' ? '#ffffff' : rc, 'center', '800', false);
@@ -8428,7 +8431,7 @@ function drawCharsM(ci, ch, P, owned) {
     lobbyArrow(VX - 168, 294, 40, 42, -1, () => go(-1), { p: 3 }); lobbyArrow(VX + 128, 294, 40, 42, 1, () => go(1), { p: 3 });
     const x = VX - 172, y = 440, w = 344, h = 60; uiPanel(x, y, w, h); balancedLines(ch.desc.join(' '), w - 30, 15).slice(0, 2).forEach((l, i, A) => text(l, VX, y + h / 2 + (i - (A.length - 1) / 2) * 20, 15, '#eef0f4', 'center', '500', false)); }
   // panel derecho
-  { const ax = 842, ay = 92, AW = 341, AH = 413; uiPanel(ax, ay, AW, AH); const pw3 = (AW - 30) / 3;
+  { const AW = 341, ax = 1164 - AW, ay = 92, AH = 414; uiPanel(ax, ay, AW, AH); const pw3 = (AW - 30) / 3;
     [['skins', 'Aspectos'], ['gear', 'Objetos'], ['aura', 'Auras']].forEach(([id, l], i) => { const x = ax + 14 + i * (pw3 + 1), on = CHSCR.tab === id, hv = !on && hovering(x, ay + 10, pw3, 36);
       if (on) { rr(x, ay + 10, pw3, 36, 18); ctx.fillStyle = '#fff1d6'; ctx.fill(); } text(l, x + pw3 / 2, ay + 28.5, 17, on ? '#2a1c10' : hv ? '#ffffff' : '#e8e2d2', 'center', '700', false);
       hit(x, ay + 10, pw3, 36, () => { if (CHSCR.tab !== id) { CHSCR.tab = id; Sfx.select(); } }); });
