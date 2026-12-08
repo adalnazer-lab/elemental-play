@@ -2520,9 +2520,9 @@ cv.addEventListener('pointerdown', e => {
   if (fade.a > 0.3) return;
   if (!overlay && SWZ && SWZ.t === tNow && p.x >= SWZ.x && p.x <= SWZ.x + SWZ.w && p.y >= SWZ.y && p.y <= SWZ.y + SWZ.h) { SWG = { x0: p.x, y0: p.y, dx: 0, z: SWZ }; return; } // carrusel: decide al soltar (toque o deslizar)
   const inB = (b, pad) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad, big = b => b.w >= W - 1 && b.h >= H - 1;
-  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (!big(b) && inB(b, 0)) { b.onClick(); return; } }
+  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (!big(b) && inB(b, 0)) { pressB(b); return; } }
   // v0.83 celular: un dedo es más grande que el puntero; si el toque cae cerca de un botón (hasta 18 px), se toma el más cercano
-  if (TOUCH) { let best = null, bd = 18; for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (big(b)) continue; const dx = Math.max(b.x - p.x, 0, p.x - b.x - b.w), dy = Math.max(b.y - p.y, 0, p.y - b.y - b.h), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } } if (best) { best.onClick(); return; } }
+  if (TOUCH) { let best = null, bd = 18; for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (big(b)) continue; const dx = Math.max(b.x - p.x, 0, p.x - b.x - b.w), dy = Math.max(b.y - p.y, 0, p.y - b.y - b.h), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } } if (best) { pressB(best); return; } }
   for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (big(b) && inB(b, 0)) { b.onClick(); return; } }
 });
 window.addEventListener('keydown', e => {
@@ -2555,6 +2555,13 @@ function updateFade(dt) {
 
 // ---- v0.95 magia: chispas al tocar, motas de luz en los menús y transición de rombos pixel ----
 const TAPFX = [], MOTES = [];
+
+let PRESS = null; // destello del botón tocado (respuesta visible en el celular, donde no hay "hover")
+function pressB(b) { PRESS = { x: b.x, y: b.y, w: b.w, h: b.h, t: tNow }; b.onClick(); }
+function drawPress() { if (!PRESS) return; const k = (tNow - PRESS.t) / 0.28; if (k >= 1 || PRESS.w > 600) { PRESS = null; return; }
+  const e = 5 * Ez.out(k), r = Math.min(14, PRESS.h / 3); ctx.save(); ctx.globalAlpha = (1 - k) * 0.9;
+  rr(PRESS.x - e, PRESS.y - e, PRESS.w + 2 * e, PRESS.h + 2 * e, r + e); ctx.strokeStyle = '#ffe7a8'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.globalAlpha = (1 - k) * 0.22; rr(PRESS.x, PRESS.y, PRESS.w, PRESS.h, r); ctx.fillStyle = '#fff6dc'; ctx.fill(); ctx.restore(); }
 function tapSpark(x, y) { TAPFX.push({ x, y, t: 0, s: Array.from({ length: 7 }, (_, i) => ({ a: i / 7 * Math.PI * 2 + Math.random() * 0.5, v: 46 + Math.random() * 40, c: ['#fff4c8', '#ffd76a', '#f6b04a'][i % 3] })) }); if (TAPFX.length > 8) TAPFX.shift(); }
 function drawTapFx(dt) {
   for (let i = TAPFX.length - 1; i >= 0; i--) { const f = TAPFX[i]; f.t += dt; const k = f.t / 0.42; if (k >= 1) { TAPFX.splice(i, 1); continue; }
@@ -3333,7 +3340,9 @@ function drawOverlay() {
   if (false) {
   } else if (overlay.startsWith('card:')) {
     const list = Rules.CARDS, idx = list.findIndex(c => c.id === overlay.slice(5)), c = list[idx];
-    drawCard(c, 300, 270, 400);
+    if (CARDOV.id !== c.id) { CARDOV.d = CARDOV.id ? Math.sign(idx - list.findIndex(q => q.id === CARDOV.id)) || 1 : 0; CARDOV.id = c.id; CARDOV.t = tNow; } const cq = clamp01((tNow - CARDOV.t) / 0.32), cs = 0.86 + 0.14 * Ez.back(cq, 1.6);
+    { const gl = ctx.createRadialGradient(320, 292, 20, 320, 292, 260); gl.addColorStop(0, (EL_OCT[c.el] || '#c7a66a') + '44'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(40, 20, 560, 540); }
+    ctx.save(); ctx.globalAlpha = clamp01(cq * 2.5); ctx.translate(320 + (1 - Ez.out(cq)) * 30 * CARDOV.d, 292); ctx.scale(cs, cs); drawCard(c, 0, 0, 330); ctx.restore();
     lobbyFrame(540, 120, 340, 300, false);
     text(c.name.toUpperCase(), 564, 156, 26, PAL.parch, 'left', '700');
     elemIcon(c.el, 576, 196, 22); text(EL_NAME[c.el], 594, 196, 17, '#d6c7a6', 'left', '500');
@@ -3345,10 +3354,11 @@ function drawOverlay() {
     text('Vence a', 564, 314, 15, '#9fb2bd', 'left', '500');
     const beats = { fire: 'grass', water: 'fire', grass: 'water' }[c.el]; ctx.font = `600 16px ${FONT}`; const bw_ = ctx.measureText(EL_NAME[beats]).width; elemIcon(beats, 856 - bw_ - 18, 314, 20); text(EL_NAME[beats], 856, 314, 16, PAL.parch, 'right', '600');
     btn('Cerrar', 564, 360, 120, 40, () => { overlay = null; }, { size: 15, icon: 'close' });
-    arrow(48, 270, -1, () => { overlay = 'card:' + list[(idx + list.length - 1) % list.length].id; Sfx.select(); }, 18);
-    arrow(912, 270, 1, () => { overlay = 'card:' + list[(idx + 1) % list.length].id; Sfx.select(); }, 18);
+    lobbyArrow(86, 268, 44, 50, -1, () => { overlay = 'card:' + list[(idx + list.length - 1) % list.length].id; Sfx.select(); }, { p: 3 });
+    lobbyArrow(888, 268, 44, 50, 1, () => { overlay = 'card:' + list[(idx + 1) % list.length].id; Sfx.select(); }, { p: 3 });
   }
 }
+const CARDOV = { id: null, t: 0, d: 0 };
 
 // ===== Bucle =====
 let last = performance.now(), fontsReady = false, frameDt = 1 / 60;
@@ -3374,7 +3384,7 @@ function frame(now) {
     drawOverlay();
     if (typeof musicTick === 'function') musicTick();
     if (!overlay && screen !== 'combat' && typeof MOTES !== 'undefined' && !(screen === 'menu' && TITLE && !TITLE.entered)) drawMotes(dt);
-    drawTapFx(dt);
+    drawPress(); drawTapFx(dt);
     if (fade.a > 0) drawWipe(fade.a);
   } catch (e) { console.error(e); }
   cv.style.cursor = buttons.some(b => hovering(b.x, b.y, b.w, b.h)) && !(overlay && buttons.length === 1) ? 'pointer' : 'default';
@@ -7288,7 +7298,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.95';
+const GAME_VER = 'v0.96';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7533,7 +7543,7 @@ function drawLobby(T) {
       for (const d of [-1, 1]) lobbyArrow(d < 0 ? 771 : 893, ry + 1, 20, 21, d, () => { LOBBY.mode = (LOBBY.mode + MODES.length + d) % MODES.length; Sfx.select(); }, { p: 1, flat: true }); }
     // jugar
     { const bi = IMG.tb_play, bx = 702, by = 386, bw = 206, bh = 44, hv = hovering(bx, by, bw, bh);
-      if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const sc = hv ? (mouse.down ? 0.97 : 1.03) : 1; ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); }
+      if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const br = Math.sin(tNow * 3.1), sc = (hv ? (mouse.down ? 0.97 : 1.03) : 1) * (1 + 0.018 * br); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.shadowColor = `rgba(255,196,90,${0.45 + 0.3 * br})`; ctx.shadowBlur = 16 + 10 * br; ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); lobbyPlaySparks(bx, by, bw, bh); }
       hit(bx, by, bw, bh, lobbyPlay); if (inv) text('Mazo incompleto: se usará el inicial', x + w / 2, y + h + 12, 9.5, '#e8c9b8', 'center', '600', false); } }
   uiPop(); };
   if (!MOBILE) rightPanel(); else rightPanelM(Math.min(mEdgeR(), -OX + 936 * WW / 960) - 936);
@@ -7557,7 +7567,7 @@ function rightPanelM(dx) {
     text(MODES[LOBBY.mode].name, X(845), ry + rh / 2 + 0.5, 14, '#fff4dc', 'center', '700', false);
     for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(766) : X(898), ry, 23, 24, d, () => { LOBBY.mode = (LOBBY.mode + MODES.length + d) % MODES.length; Sfx.select(); }, { p: 1, flat: true }); }
   { const bi = IMG.tb_play, bx = X(686), by = 312, bw = 231, bh = 60, hv = hovering(bx, by, bw, bh);
-    if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const sc = hv ? (mouse.down ? 0.97 : 1.03) : 1; ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); }
+    if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const br = Math.sin(tNow * 3.1), sc = (hv ? (mouse.down ? 0.97 : 1.03) : 1) * (1 + 0.018 * br); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.shadowColor = `rgba(255,196,90,${0.45 + 0.3 * br})`; ctx.shadowBlur = 16 + 10 * br; ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); lobbyPlaySparks(bx, by, bw, bh); }
     hit(bx, by, bw, bh, lobbyPlay); if (inv) text('Mazo incompleto: se usará el inicial', x + w / 2, y + h + 12, 9.5, '#e8c9b8', 'center', '600', false); }
 }
 function drawMapPreview(x, y, w, h) {
@@ -7833,6 +7843,10 @@ function drawQuestsModal() {
   const M = modalShell(470, 372, 'Hoy', 'Retos diarios', { onClose: () => { overlay = null; Sfx.click(); } });
   const k = 1.55; mPiece(14, 272, 273, 147, 480 - 273 * k / 2 + 6, M.y + 88, k, () => lobbyLeft(ch, P, D));
 }
+
+// JUGAR llama la atención: respira, brilla y suelta chispas pixel alrededor
+function lobbyPlaySparks(bx, by, bw, bh) { ctx.save(); for (let i = 0; i < 6; i++) { const ph = (tNow * 0.55 + i / 6) % 1, side = i % 2 ? 1 : -1, x = bx + bw / 2 + side * (bw / 2 - 6 - ((i * 37) % 60)), y = by + bh * 0.2 - ph * 26, a = Math.sin(ph * Math.PI);
+  ctx.globalAlpha = a * 0.9; ctx.fillStyle = i % 3 ? '#ffe39a' : '#fff6dc'; const z = ph < 0.5 ? 3 : 2; ctx.fillRect(Math.round(x), Math.round(y), z, z); } ctx.restore(); }
 
 // ===== v0.10: barra de navegación común, aspectos (recoloreados), cartas holo y tienda escaparate =====
 
@@ -8329,7 +8343,7 @@ function drawShopR(T, eff) {
   topBar('shop');
   // título sobre el puesto
   { ctx.save(); ctx.translate(101 + dxL, 122); ctx.scale(1.7, 1.7); menuIcon('bag', 0, 0, '#f0c45a'); ctx.restore();
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', 125 + dxL, 123, 36, '#fff4dc', 'left', '800', false); text(SHOP_SUB[eff] || '', 100 + dxL, 148, 12.5, '#ece6f6', 'left', '500', false); ctx.restore(); }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', 125 + dxL, 123, 36, '#fff4dc', 'left', '800', false); fitText(SHOP_SUB[eff] || '', 100 + dxL, 148, 12.5, '#ece6f6', tx + 281 * k - 10 - (100 + dxL), '500'); ctx.restore(); }
   uiPush(tx, ty, k);
   const setSub = s => { if (SHOP.tab === 'items') { if (SHOP.slot !== s) { SHOP.slot = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } } else if (SHOP.psub !== s) { SHOP.psub = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } };
   // selector grande (Cabeza / Mano, o Lotes / Holo / Tácticos)
