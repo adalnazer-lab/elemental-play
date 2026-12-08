@@ -3237,9 +3237,9 @@ function drawEnd2(k, wn, win) {
   { const q = Ez.out(seg(C.t, 0.55, 0.4)), y = 103, h = 121; ctx.save(); ctx.globalAlpha *= q; ctx.translate((1 - q) * 20, 0); lobbyFrame(RX, y, RW, h, false); capT('RECOMPENSAS', RX + 22, y + 22);
     if (R) { const kk = clamp01((C.t - 0.6) / 0.5), r1 = y + 54; rr(RX + 22, r1 - 13, 62, 26, 13); ctx.fillStyle = '#f2cf7a'; ctx.fill(); text('Nv ' + P.level, RX + 53, r1 + 0.5, 15, '#2a1c10', 'center', '800', false);
       rr(RX + 96, r1 - 6, 166, 12, 6); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); const f = Math.max(0.04, P.xp / Meta.xpFor(P.level) * ease(kk)); rr(RX + 96, r1 - 6, 166 * f, 12, 6); ctx.fillStyle = '#f5c75c'; ctx.fill();
-      text(`+${R.xp} XP`, RX + RW - 22, r1 + 0.5, 19, '#ffe08a', 'right', '800', false);
+      { const cu = Math.round(R.xp * Ez.out(kk)), pop = kk > 0 && kk < 1 ? 1 + 0.08 * Math.sin(tNow * 40) * (1 - kk) : 1; ctx.save(); ctx.translate(RX + RW - 22, r1); ctx.scale(pop, pop); text(`+${cu} XP`, 0, 0.5, 19, '#ffe08a', 'right', '800', false); ctx.restore(); }
       ctx.fillStyle = 'rgba(233,201,131,.22)'; ctx.fillRect(RX + 22, y + 76, RW - 44, 1);
-      const r2 = y + 99; ctx.save(); ctx.translate(RX + 52, r2); ctx.scale(0.95, 0.95); lobbyCoin(0, 0); ctx.restore(); text(`+${R.tokens}`, RX + 74, r2 + 0.5, 19, '#ffe08a', 'left', '800', false); ctx.font = `800 19px ${FONT}`; text('fichas', RX + 80 + ctx.measureText(`+${R.tokens}`).width, r2 + 1, 15, '#c8cfdc', 'left', '600', false);
+      const r2 = y + 99; ctx.save(); ctx.translate(RX + 52, r2); ctx.scale(0.95, 0.95); lobbyCoin(0, 0); ctx.restore(); text(`+${Math.round(R.tokens * Ez.out(kk))}`, RX + 74, r2 + 0.5, 19, '#ffe08a', 'left', '800', false); ctx.font = `800 19px ${FONT}`; text('fichas', RX + 80 + ctx.measureText(`+${R.tokens}`).width, r2 + 1, 15, '#c8cfdc', 'left', '600', false);
       const notes = []; if (R.ups.length) notes.push(`¡Nivel ${P.level}!`); R.rewards.forEach(r => notes.push('Nuevo: ' + r.name)); if (R.unlocked.length) notes.push(`${R.unlocked.length} ${R.unlocked.length === 1 ? 'carta nueva' : 'cartas nuevas'}`); R.quests.forEach(qq => notes.push('Reto: ' + qq));
       if (notes.length) { ctx.fillStyle = 'rgba(233,201,131,.22)'; ctx.fillRect(RX + 200, r2 - 12, 1, 24); const up = !!R.ups.length; fitTextC(notes[0], RX + 200 + (RW - 200) / 2, r2 + 0.5, 17, up ? '#9fe08a' : '#e8edf2', RW - 222, '800'); } }
     ctx.restore(); }
@@ -7309,7 +7309,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.99';
+const GAME_VER = 'v0.100';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -8985,6 +8985,20 @@ function netKey(k) {
   const chk = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/const GAME_VER = '([^']+)'/); if (m && m[1] !== GAME_VER) nv = m[1]; }).catch(() => {});
   setTimeout(chk, 3000); setInterval(chk, 180000);
   setInterval(() => { if (!nv || overlay || !(screen === 'menu' || screen === 'title')) return; const key = 'el_upd_' + nv; try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; } location.replace(location.pathname + '?v=' + encodeURIComponent(nv)); }, 1000);
+})();
+// celular en vertical: aviso para girar el teléfono (el juego es horizontal)
+(function () {
+  if (!(matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)) return;
+  const st = document.createElement('style');
+  st.textContent = '#el-rot{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 40%,#2a2350,#0d1020 70%);color:#fff4dc;font:800 20px Montserrat,sans-serif;text-align:center}' +
+    '#el-rot .ph{width:64px;height:110px;border:5px solid #e9c983;border-radius:14px;box-shadow:0 0 24px rgba(255,200,100,.45);animation:elrot 2.2s ease-in-out infinite}' +
+    '#el-rot small{font:600 14px Montserrat,sans-serif;color:#c8cfdc}' +
+    '@keyframes elrot{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}' +
+    '@media (orientation: portrait){#el-rot{display:flex}}';
+  document.head.appendChild(st);
+  const old = document.getElementById('rot'); if (old) old.remove(); // el aviso viejo quedaba detrás del lienzo
+  const d = document.createElement('div'); d.id = 'el-rot'; d.innerHTML = '<div class="ph"></div><div>Gira tu teléfono</div><small>Elemental se juega en horizontal</small>';
+  document.body.appendChild(d);
 })();
 
 // Tema de acción generado con IA (ElevenLabs Music v2.5, vía Higgsfield, cuenta de Adal): portada y batalla
