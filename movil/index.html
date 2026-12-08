@@ -2557,7 +2557,9 @@ function updateFade(dt) {
 const TAPFX = [], MOTES = [];
 
 let PRESS = null; // destello del botón tocado (respuesta visible en el celular, donde no hay "hover")
-function pressB(b) { PRESS = { x: b.x, y: b.y, w: b.w, h: b.h, t: tNow }; b.onClick(); }
+function pressB(b) { PRESS = { x: b.x, y: b.y, w: b.w, h: b.h, t: tNow }; buzz(8); b.onClick(); }
+let lastShake = 0, buzzT = 0; // vibración del celular (Android) en toques e impactos; se apaga con el sonido
+function buzz(ms) { try { if (!TOUCH || !navigator.vibrate || Sfx.muted || performance.now() - buzzT < 60) return; buzzT = performance.now(); navigator.vibrate(Math.round(ms)); } catch (e) {} }
 function drawPress() { if (!PRESS) return; const k = (tNow - PRESS.t) / 0.28; if (k >= 1 || PRESS.w > 600) { PRESS = null; return; }
   const e = 5 * Ez.out(k), r = Math.min(14, PRESS.h / 3); ctx.save(); ctx.globalAlpha = (1 - k) * 0.9;
   rr(PRESS.x - e, PRESS.y - e, PRESS.w + 2 * e, PRESS.h + 2 * e, r + e); ctx.strokeStyle = '#ffe7a8'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -3395,6 +3397,7 @@ function frame(now) {
     if (typeof musicTick === 'function') musicTick();
     if (!overlay && screen !== 'combat' && typeof MOTES !== 'undefined' && !(screen === 'menu' && TITLE && !TITLE.entered)) drawMotes(dt);
     drawPress(); drawTapFx(dt);
+    if (shake > lastShake + 4 && shake >= 6) buzz(Math.min(45, shake * 3.5)); lastShake = shake;
     if (fade.a > 0) drawWipe(fade.a);
   } catch (e) { console.error(e); }
   cv.style.cursor = buttons.some(b => hovering(b.x, b.y, b.w, b.h)) && !(overlay && buttons.length === 1) ? 'pointer' : 'default';
@@ -7311,7 +7314,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.103';
+const GAME_VER = 'v0.104';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
