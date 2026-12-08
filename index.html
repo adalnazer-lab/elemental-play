@@ -7314,7 +7314,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.106';
+const GAME_VER = 'v0.107';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7907,8 +7907,8 @@ function topBar(active, alpha = 1) {
     ctx.restore();
     topBar._in = true;
     try {
-      mPiece(0, 0, 212, 58, mEdgeL() - 8, 0, S, () => topBar(active, alpha));
       mPiece(212, 0, 502, 58, 464 - 251 * S, 0, S, () => topBar(active, alpha));
+      mPiece(0, 0, 212, 58, mEdgeL() - 8, 0, S, () => topBar(active, alpha));
       mPiece(W - 246, 0, 246, 58, mEdgeR() + 4 - 246 * S, 0, S, () => topBar(active, alpha));
     } finally { topBar._in = false; }
     return;
