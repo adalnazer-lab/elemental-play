@@ -3370,7 +3370,9 @@ const CARDOV = { id: null, t: 0, d: 0 };
 let last = performance.now(), fontsReady = false, frameDt = 1 / 60;
 (document.fonts ? Promise.all(['400','600','700'].map(w => document.fonts.load(w + ' 16px "Montserrat"'))) : Promise.resolve()).then(() => { fontsReady = true; }, () => { fontsReady = true; });
 setTimeout(() => { fontsReady = true; }, 2500);
+let SCRT = 0, SCRL = null; // momento en que cambió la pantalla (animaciones de entrada)
 function frame(now) {
+  if (screen !== SCRL) { SCRL = screen; SCRT = tNow; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now; tNow += dt; frameDt = dt;
   baseT();
   ctx.clearRect(0, 0, W, H); buttons = [];
@@ -7305,7 +7307,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.97';
+const GAME_VER = 'v0.98';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7522,17 +7524,17 @@ function drawLobby(T) {
     { const x = 665, w = 113, hv = hovering(x, y, w, h); pill(x, w, hv); ctx.save(); ctx.translate(x + 21, y + h / 2); ctx.scale(0.7, 0.7); lobbyCoin(0, 0); ctx.restore(); text(String(P.tokens), x + 38, y + h / 2 + 0.5, 14, '#fff4dc', 'left', '700', false); plus(x + w - 26); hit(x, y, w, h, () => navTo('shop')); }
     { const x = 788, w = 109, hv = hovering(x, y, w, h); pill(x, w, hv); lobbyTicket(x + 22, y + h / 2); text(String(P.tickets || 0), x + 42, y + h / 2 + 0.5, 14, '#fff4dc', 'left', '700', false); plus(x + w - 26); hit(x, y, w, h, () => navTo('shop')); }
     { const x = 910, gy = 27, w = 35, hh = 35, hv = hovering(x, gy, w, hh); rr(x, gy + 3, w, hh, 7); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(); rr(x, gy, w, hh, 7); ctx.fillStyle = hv ? '#2c2a50' : '#1e1d3a'; ctx.fill(); ctx.strokeStyle = hv ? '#f6dc9e' : '#b8924e'; ctx.lineWidth = 1.5; ctx.stroke(); menuIcon('gear', x + w / 2, gy + hh / 2, hv ? '#fff4dc' : '#f4ecd9'); hit(x, gy, w, hh, () => { overlay = 'settings'; Sfx.click(); }); } };
-  if (!MOBILE) topRight(); else { const k = 1.08, R2 = Math.max(mEdgeL() + 273 + 300, Math.min(mEdgeR(), -OX + 936 * WW / 960)); mPiece(660, 22, 290, 46, R2 - (945 - 660) * k, 28 - 7 * k, k, topRight); } // borde derecho = borde del panel derecho; arriba alineado con el perfil
+  if (!MOBILE) topRight(); else { const k = 1.08, R2 = Math.max(mEdgeL() + 273 + 300, Math.min(mEdgeR(), -OX + 936 * WW / 960)); entK(0.12, e => mPiece(660, 22, 290, 46, R2 - (945 - 660) * k, 28 - 7 * k - (1 - e) * 24, k, topRight)); } // borde derecho = borde del panel derecho; arriba alineado con el perfil
   // logo
   { const lg = IMG.logo, lw = MOBILE ? 256 : 276; if (lg && lg.naturalWidth) { const lh = lw * lg.naturalHeight / lg.naturalWidth, lx = Math.round((MOBILE ? 481 : 485) - lw / 2), ly = MOBILE ? 22 : 34;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.shadowColor = 'rgba(14,12,34,.7)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.drawImage(lg, lx, ly, lw, lh); ctx.restore(); } }
 
   if (!MOBILE) { lobbyLeftPanel(ch, P, D); lobbyBottomBar(1); }
   else { const xl = Math.max(mEdgeL(), -OX + 23 * WW / 960), L = () => lobbyLeft(ch, P, D); // celular = mockup exacto de Adal (medidas de su imagen 1672x941 x 0.574)
-    mPiece(14, 18, 273, 62, xl, 28, 1, L); // las tres tarjetas con el mismo ancho y bordes, separadas 16 px
-    mPiece(14, 248, 273, 171, xl, 106, 1, L);
-    mPiece(14, 127, 273, 103, xl, 293, 1, L);
-    mPiece(130, 476, 708, 48, 480 - 354 * 1.2, 459 - 3 * 1.2, 1.2, () => lobbyBottomBar(1)); }
+    entK(0.04, e => mPiece(14, 18, 273, 62, xl - (1 - e) * 50, 28, 1, L)); // las tres tarjetas con el mismo ancho y bordes, separadas 16 px
+    entK(0.1, e => mPiece(14, 248, 273, 171, xl - (1 - e) * 50, 106, 1, L));
+    entK(0.16, e => mPiece(14, 127, 273, 103, xl - (1 - e) * 50, 293, 1, L));
+    entK(0.2, e => mPiece(130, 476, 708, 48, 480 - 354 * 1.2, 459 - 3 * 1.2 + (1 - e) * 40, 1.2, () => lobbyBottomBar(1))); }
   const pk = 0;
   // panel derecho (ref. exacta): pestaña MAPA, vista del mapa con flechas, fila Rival y JUGAR
   const rightPanel = () => { uiPush(19, 0); // borde derecho alineado con el engranaje (945)
@@ -7553,7 +7555,7 @@ function drawLobby(T) {
       if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const br = Math.sin(tNow * 3.1), sc = (hv ? (mouse.down ? 0.97 : 1.03) : 1) * (1 + 0.018 * br); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.shadowColor = `rgba(255,196,90,${0.45 + 0.3 * br})`; ctx.shadowBlur = 16 + 10 * br; ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); lobbyPlaySparks(bx, by, bw, bh); }
       hit(bx, by, bw, bh, lobbyPlay); if (inv) text('Mazo incompleto: se usará el inicial', x + w / 2, y + h + 12, 9.5, '#e8c9b8', 'center', '600', false); } }
   uiPop(); };
-  if (!MOBILE) rightPanel(); else rightPanelM(Math.min(mEdgeR(), -OX + 936 * WW / 960) - 936);
+  if (!MOBILE) rightPanel(); else entK(0.14, e => rightPanelM(Math.min(mEdgeR(), -OX + 936 * WW / 960) - 936 + (1 - e) * 60));
   if (false) text(GAME_VER, 22, H - 16, 10, 'rgba(255,255,255,.6)', 'left', '500', false);
   if (T.et < 0.4) { ctx.fillStyle = `rgba(6,6,14,${1 - T.et / 0.4})`; ctx.fillRect(0, 0, W, H); }
   if (LOBBY.hov) { const r = LOBBY.hov; LOBBY.hov = null; ctx.font = `600 12px ${FONT}`; const w = ctx.measureText(r.name).width + 24; pxBox(mk(310) - w / 2, mk(376), w, 24, BOX.sel, { c: 4 }); text(r.name, mk(310), mk(376) + 12, 12, '#fbe6b4', 'center', '600', false); }
@@ -7854,6 +7856,9 @@ function drawQuestsModal() {
 // JUGAR llama la atención: respira, brilla y suelta chispas pixel alrededor
 function lobbyPlaySparks(bx, by, bw, bh) { ctx.save(); for (let i = 0; i < 6; i++) { const ph = (tNow * 0.55 + i / 6) % 1, side = i % 2 ? 1 : -1, x = bx + bw / 2 + side * (bw / 2 - 6 - ((i * 37) % 60)), y = by + bh * 0.2 - ph * 26, a = Math.sin(ph * Math.PI);
   ctx.globalAlpha = a * 0.9; ctx.fillStyle = i % 3 ? '#ffe39a' : '#fff6dc'; const z = ph < 0.5 ? 3 : 2; ctx.fillRect(Math.round(x), Math.round(y), z, z); } ctx.restore(); }
+
+// entrada de pantalla: cada pieza llega deslizándose con un pequeño retraso (escalonado < 0.25 s)
+function entK(d, fn) { const e = Ez.out(clamp01((tNow - SCRT - d) / 0.38)); if (e <= 0) return; if (e >= 1) return fn(1); ctx.save(); ctx.globalAlpha *= e; fn(e); ctx.restore(); }
 
 // ===== v0.10: barra de navegación común, aspectos (recoloreados), cartas holo y tienda escaparate =====
 
@@ -8351,7 +8356,7 @@ function drawShopR(T, eff) {
   // título sobre el puesto
   { ctx.save(); ctx.translate(101 + dxL, 122); ctx.scale(1.7, 1.7); menuIcon('bag', 0, 0, '#f0c45a'); ctx.restore();
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', 125 + dxL, 123, 36, '#fff4dc', 'left', '800', false); fitText(SHOP_SUB[eff] || '', 100 + dxL, 148, 12.5, '#ece6f6', tx + 281 * k - 10 - (100 + dxL), '500'); ctx.restore(); }
-  uiPush(tx, ty, k);
+  const eR = Ez.out(clamp01((tNow - SCRT - 0.08) / 0.4)); ctx.save(); ctx.globalAlpha *= eR; uiPush(tx + (1 - eR) * 50, ty, k);
   const setSub = s => { if (SHOP.tab === 'items') { if (SHOP.slot !== s) { SHOP.slot = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } } else if (SHOP.psub !== s) { SHOP.psub = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } };
   // selector grande (Cabeza / Mano, o Lotes / Holo / Tácticos)
   { const subs = SHOP.tab === 'items' ? GEAR_SLOTS.map(s => [s, SLOT_NAME[s], SLOT_ICON[s]]) : SHOP.tab === 'packs' ? PACK_SUB.map(([s, l]) => [s, l, null]) : [];
@@ -8403,7 +8408,7 @@ function drawShopR(T, eff) {
     { let dfs = 13.5, ds = it.desc.join(' '), dl = balancedLines(ds, w - 28, dfs); if (dl.length > 3) { dfs = 12; dl = balancedLines(ds, w - 26, dfs); } if (dl.length > 4) { const sn = ds.match(/[^.!?]+[.!?]+/g) || [ds]; let acc = ''; for (const x of sn) { const t2 = (acc + ' ' + x).trim(); if (balancedLines(t2, w - 26, dfs).length > 4 && acc) break; acc = t2; } ds = acc; dl = balancedLines(ds, w - 26, dfs); } if (dl.length > 4) { dl = dl.slice(0, 4); dl[3] = dl[3].replace(/\s*\S*$/, '') + '…'; } dl.slice(0, 4).forEach((l, i, a) => text(l, L2, y + 70 + i * (dfs + 3) - (a.length - 1) * (dfs + 3) / 2, dfs, '#e6e2ee', 'left', '500', false)); }
     shopDivider(x + 10, x + w - 10, y + 104, true);
     shopBuyButton(it, x + 7, y + h - 46, w - 14, 34, 12.5); }
-  uiPop();
+  uiPop(); ctx.restore();
   SWZ = { x: tx + GX * k, y: ty + GY * k, w: (3 * CW + 2 * GAP) * k, h: CH * k, t: tNow, K: SHOP, swipe: d => go(d) };
 }
 function drawShopM(T, eff) {
@@ -8634,7 +8639,8 @@ function drawCharsM2(ci, ch, P, owned) {
     shopDivider(CX - 70, CX + 70, 176, true); ctx.restore();
     lobbyArrow(CX - 156, 322, 40, 44, -1, () => go(-1), { p: 3 }); lobbyArrow(CX + 116, 322, 40, 44, 1, () => go(1), { p: 3 }); }
   // izquierda: título y 2 x 2
-  uiPush(dL, 0, 1);
+  const eL = Ez.out(clamp01((tNow - SCRT - 0.05) / 0.4)), eR = Ez.out(clamp01((tNow - SCRT - 0.12) / 0.4)); ctx.save(); ctx.globalAlpha *= eL;
+  uiPush(dL - (1 - eL) * 50, 0, 1);
   { const nOwn = CHARS.filter((c, i) => charOwned(i)).length; ctx.save(); ctx.translate(58, 116); ctx.scale(1.7, 1.7); menuIcon('char', 0, 0, '#f0d28c'); ctx.restore();
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Personajes', 84, 115, 32, '#fff4dc', 'left', '800', false); text(nOwn + ' de ' + CHARS.length + ' desbloqueados', 164, 142, 13, '#e6e2ee', 'center', '500', false); ctx.restore();
     shopDivider(40, 288, 160, true); }
@@ -8658,9 +8664,9 @@ function drawCharsM2(ci, ch, P, owned) {
     if (cpages > 1) { const py = 462, mid = GX + (2 * TW + 10) / 2; lobbyArrow(GX + 20, py, 44, 36, -1, () => flip(-1), { p: 3 }); lobbyArrow(GX + 2 * TW + 10 - 64, py, 44, 36, 1, () => flip(1), { p: 3 });
       const DS = Math.min(16, 120 / cpages); for (let p = 0; p < cpages; p++) { const dx = mid + (p - (cpages - 1) / 2) * DS, on = p === CHSCR.cpage; ctx.beginPath(); ctx.arc(dx, py + 18, on ? 6 : 4.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); } }
     SWZ = { x: dL + GX, y: GY, w: 2 * TW + 10, h: 2 * TH + 10, t: tNow, K: CHSCR, swipe: d => flip(d) }; }
-  uiPop();
+  uiPop(); ctx.restore();
   // derecha: panel con pestañas de icono + texto
-  uiPush(dR, 0, 1);
+  ctx.save(); ctx.globalAlpha *= eR; uiPush(dR + (1 - eR) * 60, 0, 1);
   { const ax = 663, ay = 146, AW = 284, AH = 316; shopFrame(ax, ay, AW, AH, { r: 14 }); const TBH = 58, pw3 = (AW - 12) / 3;
     [['skins', 'Aspectos', 'shirt'], ['gear', 'Objetos', 'box'], ['aura', 'Auras', 'spark']].forEach(([id, l, ic], i) => { const x = ax + 6 + i * pw3, y = ay + 6, on = CHSCR.tab === id, hv = !on && hovering(x, y, pw3, TBH);
       if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,200,100,.5)'; ctx.shadowBlur = 10; rr(x, y, pw3, TBH, 10); const g = ctx.createLinearGradient(0, y, 0, y + TBH); g.addColorStop(0, '#ffe7a4'); g.addColorStop(1, '#d6a046'); ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(x + pw3 / 2, y + TBH + 1); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffe7a4'; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
@@ -8714,7 +8720,7 @@ function drawCharsM2(ci, ch, P, owned) {
       if (!owned) boardBtn('Desbloquear  ' + ch.price, bx, by, bw, bh, () => { SHOP.tab = 'chars'; SHOP.sel = SHOP_ITEMS.find(x => x.id === 'char_' + ch.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true }); else boardBtn(pick.char === ci ? '✓ En uso' : '▶  Usar personaje', bx, by, bw, bh, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 19 });
     } else { const k = Math.min((AW - 12) / 334, (AH - TBH - 22) / 404); mPiece(612, 118, 334, 404, ax + 6 + (AW - 12 - 334 * k) / 2, ay + TBH + 14, k, () => charsRightPM(ci, ch, P, owned, look)); }
     ctx.restore(); }
-  uiPop();
+  uiPop(); ctx.restore();
 }
 function drawCharsM(ci, ch, P, owned) {
   const VW = 1204, ks = Math.min(1, WW / VW), ox = -OX + (WW - VW * ks) / 2, oy = 67 + ((540 - 67) - (540 - 67) * ks) / 2 - 67 * ks, look = myLook(ci);
