@@ -2805,7 +2805,7 @@ function drawCollectionM0() {
   text(`${list.length} cartas  •  Toca una carta para ver sus detalles.`, L, 116, 12, '#f0f2f8', 'left', '600', false); ctx.restore();
   // filtros
   const tabs = [['all', 'Todas', null], ['fire', 'Fuego', 'fire'], ['water', 'Agua', 'water'], ['grass', 'Planta', 'grass'], ['bolt', 'Electricidad', 'bolt'], ['ice', 'Hielo', 'ice']];
-  const ty = 131, th = 28; let tx = 96 + dL; const helpW = 118, helpX = PXR - helpW, room = helpX - 14 - tx;
+  const ty = 131, th = 28; let tx = L; const helpW = 118, helpX = PXR - helpW, room = helpX - 14 - tx;
   ctx.font = `700 13px ${FONT}`; const ws = tabs.map(([k, l]) => ctx.measureText(l).width + (k === 'all' ? 46 : 44)), gap = 8, extra = Math.max(0, (room - ws.reduce((a, b) => a + b, 0) - gap * (tabs.length - 1)) / tabs.length), fs = room < ws.reduce((a, b) => a + b, 0) + gap * 5 ? 11.5 : 13;
   tabs.forEach(([k, l, ic], i) => { const w = Math.round(Math.min(ws[i] + extra, ws[i] * 1.3)), isTh = !!THEMES[k], own = !isTh || Meta.owns(THEMES[k].pack), on = isTh ? COLLM.f === k : !COLLM.f && collFilter === k, hv = !on && hovering(tx, ty, w, th);
     rr(tx, ty + 2, w, th, th / 2); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(tx, ty, w, th, th / 2);
@@ -2821,22 +2821,22 @@ function drawCollectionM0() {
   { const hv = hovering(helpX, ty, helpW, th); rr(helpX, ty + 2, helpW, th, 8); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(helpX, ty, helpW, th, 8); ctx.fillStyle = hv ? 'rgba(52,40,30,.97)' : 'rgba(24,20,30,.94)'; ctx.fill(); ctx.strokeStyle = '#e9c983'; ctx.lineWidth = 1.6; ctx.stroke();
     menuIcon('help', helpX + 18, ty + th / 2, '#f0d28c'); text('Cómo jugar', helpX + 34, ty + th / 2 + 0.5, 13, '#fff4dc', 'left', '700', false); hit(helpX, ty, helpW, th, () => { overlay = 'rules'; Sfx.click(); }); }
   // rejilla 6 x 2
-  const GL = 92 + dL, GR = PXL - 14, gp = 10, top = 178, maxH = (NAV_TOP() - 44 - top - 12) / 2, cw = Math.floor(Math.min(maxH / CARD_AR, (GR - GL - 5 * gp) / 6)), ch = cardH(cw), PER = 12, pages = Math.max(1, Math.ceil(list.length / PER));
+  const GL = L, GR = PXL - 14, gp = 12, NC = 4 /* 4 cartas grandes con scroll (Adal) */, avail = NAV_TOP() - 44 - 180, cw = Math.floor(Math.min(avail / CARD_AR, (GR - GL - (NC - 1) * gp) / NC)), ch = cardH(cw), top = 180, PER = NC, pages = Math.max(1, Math.ceil(list.length / PER));
   COLLM.p = Math.max(0, Math.min(pages - 1, COLLM.p)); if (!COLLM.sel || !list.includes(COLLM.sel)) COLLM.sel = list[COLLM.p * PER] || list[0];
-  const gx0 = GL + ((GR - GL) - (6 * cw + 5 * gp)) / 2, eT = Ez.out(clamp01((tNow - (COLLM.t0 || 0)) / 0.3));
-  list.slice(COLLM.p * PER, COLLM.p * PER + PER).forEach((c, i) => { const x = gx0 + (i % 6) * (cw + gp), y = top + Math.floor(i / 6) * (ch + 12), on = COLLM.sel === c, hv = hovering(x, y, cw, ch), lift = on ? -3 : hv ? -1.5 : 0, q = clamp01(eT * 1.6 - i * 0.05);
+  const gx0 = GL, eT = Ez.out(clamp01((tNow - (COLLM.t0 || 0)) / 0.3));
+  list.slice(COLLM.p * PER, COLLM.p * PER + PER).forEach((c, i) => { const x = gx0 + i * (cw + gp), y = top, on = COLLM.sel === c, hv = hovering(x, y, cw, ch), lift = on ? -3 : hv ? -1.5 : 0, q = clamp01(eT * 1.6 - i * 0.05);
     ctx.save(); ctx.globalAlpha *= 0.3 + 0.7 * q;
     if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,196,90,.9)'; ctx.shadowBlur = 16; rr(x - 3, y - 3 + lift, cw + 6, ch + 6, 9); ctx.fillStyle = '#f0c45a'; ctx.fill(); ctx.restore(); }
     collThemed(c, TH, () => drawCard(c, x + cw / 2, y + ch / 2 + lift, cw, { shadow: true })); ctx.restore();
     hit(x, y, cw, ch, () => { if (COLLM.sel === c) { overlay = 'card:' + c.id; Sfx.select(); } else { COLLM.sel = c; COLLM.st = tNow; Sfx.select(); } }); });
-  SWZ = { x: gx0, y: top, w: 6 * cw + 5 * gp, h: 2 * ch + 12, t: tNow, K: COLLM, swipe: d => { COLLM.p = (COLLM.p + d + pages) % pages; COLLM.sel = list[COLLM.p * PER]; COLLM.t0 = tNow; Sfx.click(); } };
+  SWZ = { x: gx0, y: top, w: NC * cw + (NC - 1) * gp, h: ch, t: tNow, K: COLLM, swipe: d => { COLLM.p = (COLLM.p + d + pages) % pages; COLLM.sel = list[COLLM.p * PER]; COLLM.t0 = tNow; Sfx.click(); } };
   // paginador: flechas pegadas a los puntos
-  if (pages > 1) { const DS = 20, pw = pages * DS + 20, mid = gx0 + (6 * cw + 5 * gp) / 2, py = Math.round(NAV_TOP() - 22), go = d => { COLLM.p = (COLLM.p + d + pages) % pages; COLLM.sel = list[COLLM.p * PER]; COLLM.t0 = tNow; Sfx.click(); };
+  if (pages > 1) { const DS = 20, pw = pages * DS + 20, mid = gx0 + (NC * cw + (NC - 1) * gp) / 2, py = Math.round(NAV_TOP() - 22), go = d => { COLLM.p = (COLLM.p + d + pages) % pages; COLLM.sel = list[COLLM.p * PER]; COLLM.t0 = tNow; Sfx.click(); };
     rr(mid - pw / 2, py - 12, pw, 24, 12); ctx.fillStyle = 'rgba(12,12,30,.8)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.35)'; ctx.lineWidth = 1; ctx.stroke();
     for (let k = 0; k < pages; k++) { const on = k === COLLM.p, dx = mid + (k - (pages - 1) / 2) * DS; ctx.beginPath(); ctx.arc(dx, py, on ? 6 : 4.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); hit(dx - DS / 2, py - 14, DS, 28, () => { COLLM.p = k; COLLM.sel = list[k * PER]; COLLM.t0 = tNow; Sfx.select(); }); }
     lobbyArrow(mid - pw / 2 - 40, py - 18, 32, 36, -1, () => go(-1), { p: 3 }); lobbyArrow(mid + pw / 2 + 8, py - 18, 32, 36, 1, () => go(1), { p: 3 }); }
   // ficha de la carta elegida
-  { const c = COLLM.sel, x = PXL, y = top - 4, w = PW, h = 2 * ch + 12 + 8; rr(x, y + 4, w, h, 12); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); lobbyFrame(x, y, w, h, false);
+  { const c = COLLM.sel, x = PXL, y = top - 4, w = PW, h = Math.round(NAV_TOP() - 14 - (top - 4)); rr(x, y + 4, w, h, 12); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); lobbyFrame(x, y, w, h, false);
     if (c) { const q = Ez.out(clamp01((tNow - (COLLM.st || 0)) / 0.25)), ax = x + 8, ay = y + 8, aw = w - 16, ah = Math.round(aw * 0.62);
       ctx.save(); ctx.globalAlpha *= q; rr(ax, ay, aw, ah, 7); ctx.clip(); const im = collThemed(c, TH, () => (typeof cardFace === 'function' && cardFace(c)) || IMG['card_' + c.id]);
       if (im && im.naturalWidth) { const iw = im.naturalWidth, ih = im.naturalHeight, sx = iw * 0.07, sy = ih * 0.11, sw = iw * 0.86, sh = sw * ah / aw; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, sx, sy, sw, Math.min(sh, ih * 0.62), ax, ay, aw, ah); }
@@ -2891,8 +2891,8 @@ function verdict() {
   if (r === 0) { Sfx.tie(); C.verdict = { s: 'EMPATE', sub: 'Mismo elemento y mismo poder', col: PAL.parch, t: tNow }; return; }
   const w = r > 0 ? C.round.c1 : C.round.c2, l = r > 0 ? C.round.c2 : C.round.c1;
   const wS = r > 0 ? 'p1' : 'p2', lS = r > 0 ? 'p2' : 'p1';
-  C.verdict = w.el !== l.el ? { s: `${elName(w.el, wS).toUpperCase()} VENCE A ${elName(l.el, lS).toUpperCase()}`, sub: r > 0 ? 'Ganas la ronda' : 'El rival gana la ronda', col: '#fbe6b4', el: w.el, t: tNow }
-    : { s: `PODER ${w.pow} VENCE A ${l.pow}`, sub: `Mismo elemento: gana el poder más alto`, col: '#fbe6b4', el: w.el, t: tNow };
+  C.verdict = w.el !== l.el ? { s: `${elName(w.el, wS).toUpperCase()} VENCE A ${elName(l.el, lS).toUpperCase()}`, sub: r > 0 ? 'Ganas la ronda' : 'El rival gana la ronda', col: '#fbe6b4', el: w.el, lel: l.el, me: r > 0, t: tNow }
+    : { s: `PODER ${w.pow} VENCE A ${l.pow}`, sub: `Mismo elemento: gana el poder más alto`, col: '#fbe6b4', el: w.el, me: r > 0, t: tNow };
   if (C.round.blocked) { C.verdict.sub = 'Burbuja protectora: el rival no registra su carta'; Sfx.select && Sfx.select(); }
   if (C.round.saved) { C.verdict.sub = 'Amuleto de retorno: recuperas tu carta'; Sfx.select && Sfx.select(); }
   Sfx.select();
@@ -3091,6 +3091,10 @@ function drawCombat(dt, rdt = dt) {
   if (['lock', 'reveal', 'resolve', 'clash', 'attack', 'register'].includes(C.phase)) drawReveal();
 
   ctx.save(); ctx.globalAlpha = 1 - 0.95 * ease(cineK);
+  if (MOBILE && C.phase !== 'end' && C.phase !== 'intro') { // franja inferior detrás de la mano
+    const g0 = CBM(), y0 = g0.by - 8; const g = ctx.createLinearGradient(0, y0, 0, 540); g.addColorStop(0, 'rgba(12,10,22,.8)'); g.addColorStop(0.2, 'rgba(12,10,22,.92)'); g.addColorStop(1, 'rgba(10,8,18,.97)');
+    ctx.save(); ctx.fillStyle = g; ctx.fillRect(-OX, y0, W + 2 * OX, 540 - y0); { const hb = handBounds(), tx0 = hb.l - 8, tw = hb.r - hb.l + 16, ty0 = y0 + 6, th = 540 - 6 - ty0; rr(tx0, ty0, tw, th, 12); ctx.fillStyle = 'rgba(30,26,48,.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.3)'; ctx.lineWidth = 1; ctx.stroke(); } /* bandeja de la mano */ ctx.restore();
+    ctx.fillStyle = 'rgba(217,181,106,.35)'; ctx.fillRect(-OX, y0, W + 2 * OX, 1); }
   const hand = C.game.p1.hand;
   if (C.phase !== 'end' && C.phase !== 'intro') {
     hand.forEach((id, i) => { // ranura oscura detrás de cada carta: separadas y legibles
@@ -3138,10 +3142,6 @@ function drawCombat(dt, rdt = dt) {
     btn('', 14, 114, 52, 40, () => Sfx.toggle(), { icon: 'sound' });
     btn('', 76, 114, 52, 40, () => { overlay = 'rules'; }, { icon: 'help' });
     if (!C.game.over) btn('', 138, 114, 52, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' }); };
-  if (MOBILE && C.phase !== 'end') { // franja inferior detrás de la mano
-    const g0 = CBM(), y0 = g0.by - 8; const g = ctx.createLinearGradient(0, y0, 0, 540); g.addColorStop(0, 'rgba(12,10,22,.8)'); g.addColorStop(0.2, 'rgba(12,10,22,.92)'); g.addColorStop(1, 'rgba(10,8,18,.97)');
-    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; { const hb = handBounds(), tx0 = hb.l - 8, tw = hb.r - hb.l + 16, ty0 = y0 + 6, th = 540 - 6 - ty0; ctx.strokeStyle = 'rgba(217,181,106,.3)'; ctx.lineWidth = 1; rr(tx0, ty0, tw, th, 12); ctx.stroke(); ctx.fillStyle = 'rgba(30,26,48,.6)'; ctx.fill(); } /* bandeja de la mano */ ctx.fillStyle = g; ctx.fillRect(-OX, y0, W + 2 * OX, 540 - y0); ctx.restore();
-    ctx.fillStyle = 'rgba(217,181,106,.35)'; ctx.fillRect(-OX, y0, W + 2 * OX, 1); }
   if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const g = CBM(); mPiece(0, 0, 270, 162, g.bx, g.by, g.cs, leftClM); } }
   if (MOBILE && C.tacInfo && C.phase === 'select' && tNow - C.tacInfoT < 3.6 && TAC[C.tacInfo]) { // celular: no hay "hover", el objeto tocado se explica en una burbuja
     const t = TAC[C.tacInfo], q = Ez.out(clamp01((tNow - C.tacInfoT) / 0.18)) * clamp01((3.6 - (tNow - C.tacInfoT)) / 0.3), k = CL_K(), bx = mEdgeL() - 2, by = CBM().by - 64;
@@ -3196,12 +3196,19 @@ function drawReveal() {
   if (face && C.phase === 'resolve') { pxBox(462, REV.y - 16, 36, 32, BOX.gold, { c: 4 }); text('VS', 480, REV.y, 15, '#2a1e14', 'center', '700', false); }
   if (C.verdict && (C.phase === 'resolve' || (C.phase === 'clash' && C.t < 0.35) || (C.phase === 'register' && C.round.result === 0 && C.t < 0.3))) {
     const V = C.verdict, k = ease(clamp01((tNow - V.t) / 0.16)), out = C.phase === 'clash' ? clamp01(C.t / 0.35) : C.phase === 'register' ? clamp01(C.t / 0.3) : 0;
-    const by = REV.y + 104, bw = 420 * k, g = V.el ? EL_GRAD[V.el] : ['#d6c7a6', '#8a7a5a', '#3a3020'];
-    ctx.save(); ctx.globalAlpha *= 1 - out;
-    ctx.fillStyle = '#0b1115'; ctx.fillRect(480 - bw / 2 - 3, by - 25, bw + 6, 50);
-    const gr = ctx.createLinearGradient(480 - bw / 2, 0, 480 + bw / 2, 0); gr.addColorStop(0, g[2]); gr.addColorStop(0.5, g[1]); gr.addColorStop(1, g[2]);
-    ctx.fillStyle = gr; ctx.fillRect(480 - bw / 2, by - 22, bw, 44); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(480 - bw / 2, by - 22, bw, 3);
-    if (k > 0.6) { textOutlined(V.s, 480, by - 5, 22, V.col, '#0b1115', 5); text(V.sub, 480, by + 14, 12, '#fff4dc', 'center', '600', false); }
+    // cartel de veredicto (Adal: mejorarlo): panel oscuro con borde dorado, iconos de elemento, título dorado y píldora de resultado
+    const by = REV.y + 104, sc = 0.7 + 0.3 * Ez.back(clamp01((tNow - V.t) / 0.28)), g = V.el ? EL_GRAD[V.el] : ['#d6c7a6', '#8a7a5a', '#3a3020'];
+    ctx.save(); ctx.globalAlpha *= (1 - out) * clamp01((tNow - V.t) / 0.12); ctx.translate(480, by); ctx.scale(sc, sc);
+    ctx.font = `800 22px ${FONT}`; const tw = ctx.measureText(V.s).width, bw = Math.max(360, tw + 120), bh = 70, x = -bw / 2, y = -bh / 2;
+    { const gl = ctx.createRadialGradient(0, 0, 10, 0, 0, bw * 0.62); gl.addColorStop(0, g[1] + '88'); gl.addColorStop(1, g[1] + '00'); ctx.save(); ctx.scale(1, 0.34); ctx.fillStyle = gl; ctx.fillRect(-bw, -bw, bw * 2, bw * 2); ctx.restore(); }
+    rr(x, y + 4, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
+    rr(x, y, bw, bh, 14); { const gr = ctx.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(34,28,52,.97)'); gr.addColorStop(1, 'rgba(16,12,26,.97)'); ctx.fillStyle = gr; ctx.fill(); }
+    { ctx.save(); rr(x, y, bw, bh, 14); ctx.clip(); const gr = ctx.createLinearGradient(x, 0, x + bw, 0); gr.addColorStop(0, g[1] + '00'); gr.addColorStop(0.5, g[1] + '40'); gr.addColorStop(1, g[1] + '00'); ctx.fillStyle = gr; ctx.fillRect(x, y, bw, bh); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x, y, bw, 2); ctx.restore(); }
+    ctx.strokeStyle = '#d9b56a'; ctx.lineWidth = 2; rr(x + 1, y + 1, bw - 2, bh - 2, 13); ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; rr(x + 4.5, y + 4.5, bw - 9, bh - 9, 10); ctx.stroke();
+    for (const sx of [-1, 1]) { ctx.save(); ctx.translate(sx * (bw / 2), 0); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#d9b56a'; ctx.fillRect(-6, -6, 12, 12); ctx.fillStyle = '#2a1c10'; ctx.fillRect(-3, -3, 6, 6); ctx.restore(); ctx.fillStyle = 'rgba(217,181,106,.7)'; ctx.fillRect(sx > 0 ? bw / 2 + 10 : -bw / 2 - 40, -0.75, 30, 1.5); }
+    if (V.el) { elemIcon(V.el, x + 34, -8, 30); if (V.lel) { ctx.save(); ctx.globalAlpha *= 0.55; elemIcon(V.lel, -x - 34, -8, 26); ctx.restore(); } }
+    { const gr = ctx.createLinearGradient(0, -22, 0, 4); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(1, '#e8b45a'); ctx.save(); ctx.font = `800 22px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#120c08'; ctx.lineWidth = 5; ctx.strokeText(V.s, 0, -9); ctx.fillStyle = gr; ctx.fillText(V.s, 0, -9); ctx.restore(); }
+    { ctx.font = `700 12px ${FONT}`; const pw = ctx.measureText(V.sub).width + 26, col = V.me ? ['#2f7a3a', '#8ee86a'] : ['#7a2a2a', '#ff9b85']; rr(-pw / 2, 9, pw, 20, 10); ctx.fillStyle = col[0]; ctx.fill(); ctx.strokeStyle = col[1]; ctx.lineWidth = 1.2; ctx.stroke(); text(V.sub, 0, 19.5, 12, '#ffffff', 'center', '700', false); }
     ctx.restore();
   }
   void h;
@@ -7379,7 +7386,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.111';
+const GAME_VER = 'v0.112';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7786,23 +7793,24 @@ function drawDeckM0(d, pw, unl) {
   // rejilla del mockup (px*0.574): izquierda anclada al borde seguro izq., panel al borde der., barra centrada
   const dL = mEdgeL() - 24, dR = mEdgeR() - 936, PX = 661 + dR, PW = 261;
   deckHeadIcon(96 + dL, 110);
-  LCAP('Cartas / Constructor', 143 + dL, 80, '#f0b84a');
+  const E = 142 + dL; /* borde izquierdo único: título, frase, filtros y cartas (Adal) */
+  LCAP('Cartas / Constructor', E + 1, 80, '#f0b84a');
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tu mazo', 142 + dL, 107, 34, '#fff4dc', 'left', '800', false); ctx.restore();
-  text('Filtra por elemento y elige las cartas que quieres llevar a la arena.', 143 + dL, 129, 11.5, '#d8d2e4', 'left', '500', false);
+  text('Filtra por elemento y elige las cartas que quieres llevar a la arena.', E + 1, 129, 11.5, '#d8d2e4', 'left', '500', false);
   // filtros + Mazo inicial
   const tabs = [['fire', 'Fuego', 'fire', null], ['water', 'Agua', 'water', null], ['grass', 'Planta', 'grass', null]];
   for (const k of ['ice', 'bolt']) if (Meta.owns(THEMES[k].pack)) tabs.push([THEMES[k].base, THEMES[k].name, THEMES[k].el, k]);
   const curTheme = el => Meta.P.theme[el] || null, ty = 150, th = 34;
-  let tx = 84 + dL; ctx.font = `800 15px ${FONT}`;
+  const aw = 34, ag = 10, RX = PX - 5, top = 206, maxH = Math.min(214, NAV_TOP() - 52 - top), cw = Math.round(Math.min(maxH / CARD_AR, (RX - aw - ag - E - 24) / 3)), ch = cardH(cw), sp = cw + 12, mid = E + (3 * cw + 24) / 2, x0 = mid - sp * 1.5, x1 = mid + sp * 1.5, cy = top + ch / 2, CR = mid + sp + cw / 2;
+  let tx = E; ctx.font = `800 15px ${FONT}`;
   tabs.forEach(([el, label, ic, thm]) => { const w = Math.round(Math.max(96, ctx.measureText(label).width + 62)), on = DECKUI.el === el && curTheme(el) === thm;
     deckPill(tx, ty, w, th, label, (cx, cy) => elemIcon(ic, cx, cy, 22), on, ic, () => { DECKUI.el = el; DECKK.p = 0; if (el === 'grass' || el === 'fire') { const T = Object.keys(THEMES).find(k => THEMES[k].base === el); if (T && Meta.owns(THEMES[T].pack)) setTheme(T, thm === T); } Sfx.select(); });
     tx += w + 12; ctx.font = `800 15px ${FONT}`; });
-  ctx.fillStyle = 'rgba(217,181,106,.4)'; ctx.fillRect(tx + 8, ty + 4, 1.5, th - 8);
-  { const bw = 140, bx = tx + 22, hv = hovering(bx, ty, bw, th); rr(bx, ty + 3, bw, th, 10); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); rr(bx, ty, bw, th, 10); ctx.fillStyle = hv ? 'rgba(52,40,30,.97)' : 'rgba(30,22,20,.94)'; ctx.fill(); ctx.strokeStyle = '#c9963e'; ctx.lineWidth = 2; rr(bx + 1, ty + 1, bw - 2, th - 2, 9); ctx.stroke();
+  ctx.fillStyle = 'rgba(217,181,106,.4)'; ctx.fillRect(Math.round((tx - 12 + Math.max(tx + 22, Math.round(CR - 140))) / 2), ty + 4, 1.5, th - 8);
+  { const bw = 140, bx = Math.max(tx + 22, Math.round(CR - bw)), hv = hovering(bx, ty, bw, th); rr(bx, ty + 3, bw, th, 10); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); rr(bx, ty, bw, th, 10); ctx.fillStyle = hv ? 'rgba(52,40,30,.97)' : 'rgba(30,22,20,.94)'; ctx.fill(); ctx.strokeStyle = '#c9963e'; ctx.lineWidth = 2; rr(bx + 1, ty + 1, bw - 2, th - 2, 9); ctx.stroke();
     ctx.font = `800 15px ${FONT}`; const lw = ctx.measureText('Mazo inicial').width, gx = bx + bw / 2 - (lw + 28) / 2; menuIcon('retry', gx + 9, ty + th / 2, '#f2e6cc'); text('Mazo inicial', gx + 28, ty + th / 2 + 0.5, 15, '#fff4dc', 'left', '800', false);
     hit(bx, ty, bw, th, () => { Meta.resetDeck(); deckMsg = { t: tNow, s: 'Mazo inicial restaurado', ok: true }; Sfx.flip(); }); }
   // carrusel: flechas en 61 y frente al panel, 3 cartas grandes
-  const aw = 34, ag = 10, LX = 61 + dL, RX = PX - 5, span = RX - LX, top = 206, maxH = Math.min(214, NAV_TOP() - 52 - top), cw = Math.round(Math.min(maxH / CARD_AR, (span - 2 * (aw + ag) - 2 * 12) / 3)), ch = cardH(cw), sp = cw + 12, mid = (LX + RX) / 2, x0 = mid - sp * 1.5, x1 = mid + sp * 1.5, cy = top + ch / 2;
   { const g = ctx.createRadialGradient(mid, cy + ch / 2 + 6, 10, mid, cy + ch / 2 + 6, sp * 1.8); g.addColorStop(0, 'rgba(10,8,20,.55)'); g.addColorStop(1, 'rgba(10,8,20,0)'); ctx.save(); ctx.translate(mid, cy + ch / 2 + 6); ctx.scale(1, 0.18); ctx.translate(-mid, -(cy + ch / 2 + 6)); ctx.fillStyle = g; ctx.fillRect(mid - sp * 2, cy + ch / 2 + 6 - sp * 2, sp * 4, sp * 4); ctx.restore(); }
   const dotsY = Math.round(NAV_TOP() - 26);
   cardCarousel(DECKK, Rules.CARDS.filter(c => c.el === DECKUI.el).sort((a, b) => a.pow - b.pow), x0, x1, cy, cw, sp, { aw, ah: 46, ag, dotsY, dotsPill: false,
@@ -7815,7 +7823,7 @@ function drawDeckM0(d, pw, unl) {
     ctx.fillStyle = '#e8dcc4'; for (const [a, b, r] of [[-12, 0, 0], [12, 0, Math.PI], [0, -12, Math.PI / 2], [0, 12, -Math.PI / 2]]) { ctx.save(); ctx.translate(hx + a, dotsY + b); ctx.rotate(r); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(5, -4); ctx.lineTo(5, 4); ctx.fill(); ctx.restore(); } ctx.restore();
     text('Desliza o usa las flechas', hx + 24, dotsY - 6, 11.5, '#d8d2e4', 'left', '500', false); text('para ver más cartas', hx + 24, dotsY + 7, 11.5, '#d8d2e4', 'left', '500', false); }
   // panel de estado (medallón arriba, filas con icono, miniaturas, Listo con espadas)
-  { const x = PX, y = 72, w = PW, h = Math.min(354, NAV_TOP() - 14 - 72), L = x + 22, R = x + w - 18;
+  { const x = PX, y = 88 /* bajado (Adal) */, w = PW, h = Math.min(354, NAV_TOP() - 14 - 88), L = x + 22, R = x + w - 18;
     rr(x, y + 4, w, h, 12); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); rr(x, y, w, h, 12); { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(30,24,40,.95)'); g.addColorStop(1, 'rgba(18,14,24,.96)'); ctx.fillStyle = g; ctx.fill(); }
     ctx.strokeStyle = '#c9963e'; ctx.lineWidth = 2; rr(x + 1, y + 1, w - 2, h - 2, 11); ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; rr(x + 4.5, y + 4.5, w - 9, h - 9, 8); ctx.stroke();
     { const mx = x + w / 2; ctx.save(); ctx.translate(mx, y); ctx.fillStyle = '#c9963e'; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-14, -7); ctx.lineTo(14, -7); ctx.lineTo(26, 0); ctx.lineTo(14, 7); ctx.lineTo(-14, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = '#e9b04a'; ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fillStyle = '#3a2416'; ctx.fill();
@@ -8498,7 +8506,7 @@ function drawShopR(T, eff) {
         hit(x, Y, sw, H2, () => setSub(s)); });
       uiPop(); uiPush(tx + (1 - eR) * 50, ty, k); } }
   // pestañas
-  { const gap = 6, n = SHOP_TABS.length, X0 = 281, X1 = 947; SHOP.tabFs = 11.5; ctx.font = `700 11.5px ${FONT}`; const lw = SHOP_TABS.map(([, l]) => ctx.measureText(l).width + 34), tot = lw.reduce((a, b) => a + b, 0), extra = (X1 - X0 - gap * (n - 1) - tot) / n; let x = X0;
+  { const gap = 6, n = SHOP_TABS.length, X0 = MOBILE ? 326 : 281, X1 = MOBILE ? 326 + 3 * 184 + 2 * 12 : 947; /* pestañas = ancho exacto de las tarjetas (Adal) */ SHOP.tabFs = 11.5; ctx.font = `700 11.5px ${FONT}`; const lw = SHOP_TABS.map(([, l]) => ctx.measureText(l).width + 34), tot = lw.reduce((a, b) => a + b, 0), extra = (X1 - X0 - gap * (n - 1) - tot) / n; let x = X0;
     SHOP_TABS.forEach(([id, l, ic], i) => { const w = lw[i] + extra; shopPill(l, x, 142, w, 30, SHOP.tab === id, () => { if (SHOP.tab !== id) { SHOP.tab = id; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }, ic); x += w + gap; }); SHOP.tabFs = null; }
   // 3 tarjetas grandes; la elegida crece, con corona y laureles
   const go = d => { SHOP.pg = (SHOP.pg + d + pages) % pages; SHOP.t0 = tNow; SHOP.sel = all[SHOP.pg * PER]; SHOP.pgFor = SHOP.sel; Sfx.click(); };
@@ -8533,7 +8541,7 @@ function drawShopR(T, eff) {
   uiPop(); ctx.restore();
   // botón de comprar debajo del personaje del puesto (Adal); la ficha de la derecha se quitó para dar espacio
   if (it) { const bw = MOBILE ? LW : 210, bh = 44, bx = Math.round(PX - bw / 2), by = Math.round(Math.min(PY + 20, NAV_TOP() - 12 - bh)), rc = RAR_COL[it.rar] || '#b9c4d0', C3 = RAR_BG[it.rar] || RAR_BG['Común'];
-    ctx.font = `800 12px ${FONT}`; const rl = (it.rar || 'Común').toUpperCase(), rw = ctx.measureText(rl).width + 26; rr(PX - rw / 2, by - 30, rw, 23, 11.5); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1.3; ctx.stroke(); text(rl, PX, by - 18, 12, '#ffffff', 'center', '800', false);
+    if (!MOBILE) { ctx.font = `800 12px ${FONT}`; const rl = (it.rar || 'Común').toUpperCase(), rw = ctx.measureText(rl).width + 26; rr(PX - rw / 2, by - 30, rw, 23, 11.5); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1.3; ctx.stroke(); text(rl, PX, by - 18, 12, '#ffffff', 'center', '800', false); } /* celular: sin etiqueta de rareza, tapaba al personaje (Adal) */
     shopBuyButton(it, bx, by, bw, bh, 16); }
   SWZ = { x: tx + GX * k, y: ty + GY * k, w: (3 * CW + 2 * GAP) * k, h: CH * k, t: tNow, K: SHOP, swipe: d => go(d) };
 }
