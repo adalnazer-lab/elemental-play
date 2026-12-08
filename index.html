@@ -6932,7 +6932,7 @@ function titleBtn(r, t0, t, kind) {
 }
 function titleGo(kind) {
   const T = TITLE; Sfx.select && Sfx.select();
-  if (kind === 'play') { T.entered = true; T.et = 0; return; }
+  if (kind === 'play') { T.entered = true; T.et = 0; SCRT = tNow + 0.15; return; } // los paneles de Inicio entran escalonados
   if (kind === 'settings') { overlay = 'settings'; return; }
   if (kind === 'rules') { overlay = 'rules'; return; }
   T.entered = true; T.et = 1; navTo(kind);
@@ -7314,7 +7314,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.104';
+const GAME_VER = 'v0.105';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7543,6 +7543,7 @@ function drawLobby(T) {
   if (!MOBILE) { lobbyLeftPanel(ch, P, D); lobbyBottomBar(1); }
   else { const xl = Math.max(mEdgeL(), -OX + 23 * WW / 960), L = () => lobbyLeft(ch, P, D); // celular = mockup exacto de Adal (medidas de su imagen 1672x941 x 0.574)
     entK(0.04, e => mPiece(14, 18, 273, 62, xl - (1 - e) * 50, 28, 1, L)); // las tres tarjetas con el mismo ancho y bordes, separadas 16 px
+    hit(xl, 106, 273, 171, () => { Sfx.click(); overlay = 'quests'; }); hit(xl, 293, 273, 103, () => { Sfx.click(); overlay = 'event'; }); // la tarjeta entera se puede tocar
     entK(0.1, e => mPiece(14, 248, 273, 171, xl - (1 - e) * 50, 106, 1, L));
     entK(0.16, e => mPiece(14, 127, 273, 103, xl - (1 - e) * 50, 293, 1, L));
     entK(0.2, e => mPiece(130, 476, 708, 48, 480 - 354 * 1.2, 459 - 3 * 1.2 + (1 - e) * 40, 1.2, () => lobbyBottomBar(1))); }
