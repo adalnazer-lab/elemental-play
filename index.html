@@ -6696,7 +6696,8 @@ function titleMapPill(t, name) {
 }
 function titleSoundBtn(t) {
   const ac = Sfx.ctx, on = (ac && ac.state === 'running') && !Sfx.muted, a = clamp01((t - 1.2) / 0.4); if (a <= 0) return;
-  const x = 22, y = 16, w = 46, h = 44, hv = hovering(x, y, w, h); ctx.save(); ctx.globalAlpha = a; titleSquare(x, y, w, h, null, null, hv);
+  const M = MOBILE ? 1.35 : 1, x = MOBILE ? mEdgeL() - 4 : 22, y = MOBILE ? 10 : 16, w = 46 * M, h = 44 * M, hv = hovering(x, y, w, h); ctx.save(); ctx.globalAlpha = a; titleSquare(x, y, w, h, null, null, hv);
+  if (MOBILE) { ctx.translate(x + w / 2, y + h / 2); ctx.scale(M, M); ctx.translate(-(x + 23), -(y + 22)); }
   const sx = x + 13, sy = y + 15; ctx.fillStyle = '#fbf3e2'; ctx.fillRect(sx, sy + 4, 5, 7); ctx.beginPath(); ctx.moveTo(sx + 5, sy + 4); ctx.lineTo(sx + 11, sy - 1); ctx.lineTo(sx + 11, sy + 16); ctx.lineTo(sx + 5, sy + 11); ctx.closePath(); ctx.fill();
   if (!on) { ctx.strokeStyle = '#f08a7a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx + 14, sy + 4); ctx.lineTo(sx + 21, sy + 11); ctx.moveTo(sx + 21, sy + 4); ctx.lineTo(sx + 14, sy + 11); ctx.stroke(); }
   else { ctx.strokeStyle = '#fbf3e2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + 12, sy + 7.5, 5, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(sx + 12, sy + 7.5, 9.5, -0.9, 0.9); ctx.stroke(); }
@@ -6748,6 +6749,7 @@ function titleGo(kind) {
 }
 function drawTitleScreen(T) {
   const im = IMG.title_bg, t = T.t;
+  if (MOBILE) { const w = 64, h = 73, R = mEdgeR() - 4; Object.assign(TBTN.oct[0], [R - 2 * w - 10, 10, w, h]); Object.assign(TBTN.oct[1], [R - w, 10, w, h]); }
   titleBtn(TBTN.play, 4.9, t, 'play');
   TBTN.oct.forEach((r, i) => titleBtn(r, 5.0 + i * 0.06, t, r[4]));
   if (t < 4.9) { hit(0, 0, W, H, () => { T.t = 4.9; }); return; }
@@ -7122,7 +7124,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.85';
+const GAME_VER = 'v0.86';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7404,6 +7406,7 @@ function drawDeck() {
   drawMap(LOBBY.bgMap, { scale: 0.78, y: -10, dim: 'rgba(12,14,30,.9)' });
   topBar('deck');
   const d = Meta.P.deck, pw = Meta.deckPower(), unl = Meta.unlockedCards();
+  const leftD = () => {
   // cabecera
   LCAP('Cartas / Constructor', 24, 84, '#c9a35a');
   text('Tu mazo', 24, 112, 28, '#fff4dc', 'left', '800', false);
@@ -7435,6 +7438,9 @@ function drawDeck() {
       r === 'in' || r === 'out' ? Sfx.select() : Sfx.click();
     });
   });
+  };
+  if (MOBILE) mPiece(0, 66, 660, 400, mEdgeL() - 14, 64, 1.17, leftD); else leftD();
+  const rightD = () => {
   // panel de estado
   { const x = 668, y = 84, w = 272, h = 436, L = x + 18, R = x + w - 18; lobbyFrame(x, y, w, h, false);
     LCAP('Estado del mazo', L, y + 22, '#c9a35a'); text('Selección actual', L, y + 48, 18, '#fff4dc', 'left', '800', false);
@@ -7449,6 +7455,8 @@ function drawDeck() {
     const ty = y + 148 + 3 * (mh + 8) + 6;
     balancedLines('Haz clic en una carta para añadirla o quitarla. Más poder gana rondas.', R - L, 10.5).slice(0, 2).forEach((l, j) => text(l, L, ty + j * 14, 10.5, '#9aa6b8', 'left', '500', false));
     boardBtn('Listo', L, y + h - 56, R - L, 40, () => { navTo('menu'); Sfx.click(); }, { gold: true, size: 15, icon: 'check' }); }
+  };
+  if (MOBILE) mPiece(660, 62, 290, 478, mEdgeR() + 6 - 290, 62, 1, rightD); else rightD();
   if (deckMsg && tNow - deckMsg.t < 1.6) { ctx.font = `600 13px ${FONT}`; const w = ctx.measureText(deckMsg.s).width + 32, mx = 335; rr(mx - w / 2, 488, w, 32, 16); ctx.fillStyle = deckMsg.ok ? 'rgba(20,40,24,.92)' : 'rgba(60,18,18,.92)'; ctx.fill(); ctx.strokeStyle = deckMsg.ok ? '#9fe08a' : '#ff9b85'; ctx.lineWidth = 1; ctx.stroke(); text(deckMsg.s, mx, 504, 13, '#fbe6b4', 'center', '600', false); }
 }
 // ===== Racha diaria: explicación =====
@@ -7602,6 +7610,20 @@ function navPxIcon(k, cx, cy, col, on) {
   for (let r = 0; r < m.length; r++) for (let c = 0; c < m[r].length; c++) { const ch = m[r][c]; if (ch === '.') continue; ctx.fillStyle = ch === '#' ? col : ch === '+' ? dk : wh; ctx.fillRect(x0 + c * P2, y0 + r * P2, P2, P2); }
 }
 function topBar(active, alpha = 1) {
+  if (MOBILE && !topBar._in) { // celular: barra más grande, perfil al borde izq., ajustes al borde der.
+    const S = 1 + Math.min(0.12, OX / 800), H = 58 * S;
+    ctx.save(); ctx.globalAlpha *= alpha;
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(9,11,26,.94)'); g.addColorStop(1, 'rgba(9,11,26,.78)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(233,201,131,.28)'; ctx.fillRect(0, H, W, 1); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, H + 1, W, 2);
+    ctx.restore();
+    topBar._in = true;
+    try {
+      mPiece(0, 0, 212, 58, mEdgeL() - 8, 0, S, () => topBar(active, alpha));
+      mPiece(212, 0, 502, 58, 464 - 251 * S, 0, S, () => topBar(active, alpha));
+      mPiece(W - 246, 0, 246, 58, mEdgeR() + 4 - 246 * S, 0, S, () => topBar(active, alpha));
+    } finally { topBar._in = false; }
+    return;
+  }
   const P = Meta.P, S = Meta.streakView(), ch = CHARS[pick.char];
   ctx.save(); ctx.globalAlpha *= alpha;
   const g = ctx.createLinearGradient(0, 0, 0, 62); g.addColorStop(0, 'rgba(9,11,26,.94)'); g.addColorStop(1, 'rgba(9,11,26,.78)');
@@ -7951,8 +7973,9 @@ function drawShop() {
   { const im = IMG.shop_bg; if (im && im.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, W, H); ctx.restore(); } else drawMap(2, { scale: 0.78, y: -10, dim: 'rgba(14,16,36,.78)' }); }
   { const f = 0.8 + Math.sin(tNow * 7.3) * 0.08 + Math.sin(tNow * 13.1) * 0.05; for (const [lx, ly, r] of [[64, 112, 46], [654, 168, 52]]) { const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, r); g.addColorStop(0, `rgba(255,200,110,${0.28 * f})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(lx - r, ly - r, 2 * r, 2 * r); ctx.restore(); } }
   topBar('shop');
-  // columna izquierda: todo alineado al mismo borde izquierdo (L) y derecho (R)
   const L = 92, R = 586, CWD = R - L;
+  const leftCol = () => {
+  // columna izquierda: todo alineado al mismo borde izquierdo (L) y derecho (R)
   text('Tienda', L, 100, 34, '#fff4dc', 'left', '800', false);
   shopDivider(L - 4, L + 250, 118, L + 64);
   text(SHOP_SUB[eff] || '', L, 135, 13, '#d8dbe6', 'left', '500', false);
@@ -7970,11 +7993,11 @@ function drawShop() {
       const col = on ? '#2a1c10' : hv ? '#fff4dc' : '#e6dcc6'; shopPx(ic, x + w / 2, y + 14, col); text(l, x + w / 2, y + 31, 11, col, 'center', '700', false);
       hit(x, y, w, h, () => { if (SHOP.tab !== id) { SHOP.tab = id; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }); x += w + gap; }); }
   // 4 tarjetas por página, de L a R
-  const all = shopList(), PER = 4, pages = Math.max(1, Math.ceil(all.length / PER));
+  const all = shopList(), PER = MOBILE ? 3 : 4, pages = Math.max(1, Math.ceil(all.length / PER));
   if (!SHOP.sel || !all.includes(SHOP.sel)) { if (!SHOP.sel || !SHOP_ITEMS.includes(SHOP.sel) || SHOP.sel.tab !== eff && eff !== 'featured') SHOP.sel = all[(SHOP.pg || 0) * PER] || all[0]; }
   if (SHOP.sel && SHOP.pgFor !== SHOP.sel && all.includes(SHOP.sel)) { SHOP.pg = Math.floor(all.indexOf(SHOP.sel) / PER); SHOP.pgFor = SHOP.sel; }
   SHOP.pg = Math.min(SHOP.pg || 0, pages - 1);
-  const list = all.slice(SHOP.pg * PER, SHOP.pg * PER + PER), gap = 8, tw = (CWD - 3 * gap) / 4, th = 168, gy = 202;
+  const list = all.slice(SHOP.pg * PER, SHOP.pg * PER + PER), gap = 8, tw = (CWD - (PER - 1) * gap) / PER, th = 168, gy = 202;
   list.forEach((it, i) => {
     const k = ease(clamp01((T - i * 0.05) / 0.32)), on = SHOP.sel === it, x = Math.round(L + i * (tw + gap)), y = gy + (1 - k) * 16 - (on ? 3 : 0), w = Math.round(L + i * (tw + gap) + tw) - x;
     const hv = hovering(x, y, w, th), own = Meta.owns(it.id), C3 = RAR_BG[it.rar] || RAR_BG['Común'];
@@ -7995,23 +8018,26 @@ function drawShop() {
   if (pages > 1) { const go = d => { SHOP.pg = (SHOP.pg + d + pages) % pages; SHOP.t0 = tNow; Sfx.click(); }, cy = gy + th + 12, dx = L + CWD / 2, half = (pages - 1) * 7;
     for (let p = 0; p < pages; p++) { const on = p === SHOP.pg, x = dx + (p - (pages - 1) / 2) * 14; ctx.save(); ctx.translate(x, cy); ctx.rotate(Math.PI / 4); ctx.fillStyle = on ? '#ffd88a' : 'rgba(217,181,106,.35)'; const s = on ? 4.5 : 3.5; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.restore(); hit(x - 7, cy - 7, 14, 14, () => { if (SHOP.pg !== p) { SHOP.pg = p; SHOP.t0 = tNow; Sfx.click(); } }); }
     lobbyArrow(Math.round(dx - half - 36), cy - 10, 20, 20, -1, () => go(-1), { p: 1, flat: true }); lobbyArrow(Math.round(dx + half + 16), cy - 10, 20, 20, 1, () => go(1), { p: 1, flat: true }); }
+  };
+  if (!MOBILE) leftCol(); else mPiece(80, 62, 516, 334, mEdgeL() - 80 * 0 + 0, 64, 1.18, leftCol);
   // pack especial, de L a R
-  shopBanner(SHOP_BANNER[SHOP.tab] || 'bundle_explorador', L, 396, CWD, 110);
+  if (!MOBILE) shopBanner(SHOP_BANNER[SHOP.tab] || 'bundle_explorador', L, 396, CWD, 110);
   // el artículo sobre el pedestal del puesto de Adal
   const it = SHOP.sel; if (!it) return;
   { const cx = 758, sprite = ['char', 'skin', 'gear', 'aura', 'acc'].includes(it.kind) || (it.kind === 'bundle' && it.char != null);
     const P = sprite ? [278, 0.86] : ({ holo: [268, 0.68], pack: [256, 0.82], map: [292, 0.55], tac: [262, 1], bundle: [262, 0.66] })[it.kind] || [262, 0.8];
     ctx.save(); ctx.beginPath(); ctx.rect(612, 118, 290, 186); ctx.clip(); ctx.translate(cx, P[0]); ctx.scale(P[1], P[1]); SHOP.inStall = true; itemPreview(it, 0, 0, true); SHOP.inStall = false; ctx.restore(); }
   // ficha del artículo
-  { const x = 610, y = 312, w = 330, h = 194, L2 = x + 20; shopFrame(x, y, w, h, { r: 10 });
+  const ficha = () => { const x = 610, y = 312, w = 330, h = 194, L2 = x + 20; shopFrame(x, y, w, h, { r: 10 });
     const rc = RAR_COL[it.rar] || '#b9c4d0', C3 = RAR_BG[it.rar] || RAR_BG['Común']; ctx.font = `800 9.5px ${FONT}`; const rl = (it.rar || 'Común').toUpperCase(), rw = ctx.measureText(rl).width + 20;
     rr(L2, y + 18, rw, 19, 5); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1; ctx.stroke(); text(rl, L2 + rw / 2, y + 28, 9.5, '#ffffff', 'center', '800', false);
     text((it.kind === 'gear' ? (it.slot === 'head' ? 'Objeto de cabeza' : 'Objeto de mano') : KIND_NAME[it.kind] || 'Objeto').toUpperCase(), L2 + rw + 10, y + 28, 9.5, rc, 'left', '700', false);
     fitText(it.name, L2, y + 60, 24, '#fff4dc', w - 40, '800');
     balancedLines(it.desc.join(' '), w - 40, 12).slice(0, 3).forEach((l, i) => text(l, L2, y + 86 + i * 16, 12, '#c9cfdc', 'left', '500', false));
     if (it.kind !== 'tac') shopDivider(L2, x + w - 20, y + h - 68, true);
-    shopBuyButton(it, L2, y + h - 56, w - 40, 42); }
-  text('Demo: comprar no cobra nada. Precios de ejemplo. Lo cosmético no da ventaja.', L + CWD / 2, H - 14, 9.5, 'rgba(220,225,235,.5)', 'center', '500', false);
+    shopBuyButton(it, L2, y + h - 56, w - 40, 42); };
+  if (!MOBILE) ficha(); else mPiece(605, 307, 340, 204, mEdgeR() - 340 * 1.15, 540 - 6 - 204 * 1.15, 1.15, ficha);
+  if (!MOBILE) text('Demo: comprar no cobra nada. Precios de ejemplo. Lo cosmético no da ventaja.', L + CWD / 2, H - 14, 9.5, 'rgba(220,225,235,.5)', 'center', '500', false);
 }
 
 // ---- Evento: detalle de recompensas ----
@@ -8071,6 +8097,7 @@ function drawChars() {
   topBar('chars');
   if (CHSCR.i == null) CHSCR.i = pick.char;
   const ci = CHSCR.i, ch = CHARS[ci], P = Meta.P, owned = charOwned(ci);
+  const leftCol = () => {
   // cabecera
   const nOwn = CHARS.filter((c, i) => charOwned(i)).length;
   text('Personajes', 22, 96, 26, '#ffffff', 'left', '800', false);
@@ -8094,6 +8121,8 @@ function drawChars() {
   });
   if (cpages > 1) { const py = GY + 4 * (TH + G) + 6; lobbySmallBtn(GX, py, 30, 30, -1, () => { CHSCR.cpage = (CHSCR.cpage + cpages - 1) % cpages; Sfx.click(); }); lobbySmallBtn(GX + 4 * (TW + G) - G - 30, py, 30, 30, 1, () => { CHSCR.cpage = (CHSCR.cpage + 1) % cpages; Sfx.click(); });
     text(`${CHSCR.cpage + 1} / ${cpages}`, GX + (4 * (TW + G) - G) / 2, py + 15, 12, '#d8cfbc', 'center', '700', false); }
+  };
+  if (MOBILE) mPiece(10, 68, 282, 422, mEdgeL() - 4, 70, 1.1, leftCol); else leftCol();
   // vista grande sobre el pedestal: entra con un pequeño salto al cambiar de personaje
   const CX = 480, TOP = 377, jk = seg(tNow - CHSCR.t0, 0, 0.42), jump = Math.sin(jk * Math.PI) * 26;
   const look = myLook(ci), skin = CHSCR.skin !== null ? CHSCR.skin : look.skin;
@@ -8102,6 +8131,7 @@ function drawChars() {
     ctx.font = `700 10px ${FONT}`; const tag = (rar + ' · ' + (EL_NAME[ch.icon] || '')).toUpperCase(), tw = ctx.measureText(tag).width + 22; rr(CX - tw / 2, 114, tw, 20, 10); ctx.fillStyle = 'rgba(14,12,30,.8)'; ctx.fill(); text(tag, CX, 124.5, 10, rc, 'center', '700', false);
     text(ch.title, CX, 150, 13, '#e6dcc4', 'center', '600', false); }
   { const x = CX - 136, y = 436, w = 272, h = 76; uiPanel(x, y, w, h); balancedLines(ch.desc.join(' '), w - 36, 12.5).slice(0, 3).forEach((l, i, A) => text(l, CX, y + h / 2 + (i - (A.length - 1) / 2) * 18, 12.5, '#e6e9ee', 'center', '500', false)); }
+  const rightP = () => {
   // panel derecho: aspectos / objetos / auras
   const ax = 708, AW = 232; uiPanel(ax, 76, AW, 446);
   [['skins', 'Aspectos'], ['gear', 'Objetos'], ['aura', 'Auras']].forEach(([id, l], i) => uiPill(l, ax + 10 + i * 72, 86, 68, 28, CHSCR.tab === id, () => { if (CHSCR.tab !== id) { CHSCR.tab = id; Sfx.select(); } }));
@@ -8147,6 +8177,8 @@ function drawChars() {
     if (sel && !Meta.owns(sel.id)) boardBtn('Ver en la tienda', ax + 10, by, AW - 20, 42, () => { SHOP.tab = 'skins'; SHOP.sel = SHOP_ITEMS.find(x => x.id === sel.id); navTo('shop'); }, { icon: 'bag', size: 14 });
     else boardBtn(pick.char === ci ? '✓ En uso' : 'Usar personaje', ax + 10, by, AW - 20, 42, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 15 });
   } else boardBtn(pick.char === ci ? '✓ En uso' : 'Usar personaje', ax + 10, by, AW - 20, 42, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 15 });
+  };
+  if (MOBILE) { const k = 1.03; mPiece(702, 72, 244, 456, mEdgeR() + 2 - 244 * k, 538 - 456 * k, k, rightP); } else rightP();
 }
 function fitTextC(s, cx, y, size, col, maxW, wt = '700') { ctx.font = `${wt} ${size}px ${FONT}`; while (size > 7 && ctx.measureText(s).width > maxW) { size -= 0.5; ctx.font = `${wt} ${size}px ${FONT}`; } text(s, cx, y, size, col, 'center', wt, false); }
 
