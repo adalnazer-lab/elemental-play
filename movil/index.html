@@ -2823,7 +2823,10 @@ function grantRewards() {
   let trio = null; if (win && g.winSet) { const s3 = g.winSet.map(i => g.p1.record[i]); trio = s3[0].el === s3[1].el ? 'same' : 'diff'; }
   C.reward = Meta.onGameEnd({ win, draw: g.winner === 'draw', char: CHARS[C.me].id, trio, ...st });
 }
-function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(); return { x: 480 + k * (114 + 36 * q), y: 462 - 42 * q, rot: 0, w: 96 + 46 * q }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
+// celular: la mano vive entre el panel izquierdo y el botón Jugar, con 16 px de aire a cada lado (nunca se enciman)
+const CL_K = () => mS(1.22), PB_K = () => mS(1.26);
+function handBounds() { return { l: mEdgeL() - 6 + (160 - 8) * CL_K() + 16, r: mEdgeR() + 8 - 162 * PB_K() + (800 - 790) * PB_K() - 16 }; }
+function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(), b = handBounds(), w = Math.min(96 + 46 * q, (b.r - b.l - 4 * 12) / 5), mid = (b.l + b.r) / 2; return { x: mid + k * (w + 12), y: 462 - 42 * q, rot: 0, w }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
 const REV = { w: 172, y: 214, x1: 388, x2: 572 }, STAGE_Y = 128, STAGE_W = 96;
 const FOE_HAND = { x: W - 30, y: 124 }; // debajo del aviso del rival
 function lowPos(a) { return { x: a.x / FXS, y: (FEET - 26) / FXS, g: FEET / FXS }; }
@@ -3044,12 +3047,12 @@ function drawCombat(dt, rdt = dt) {
   btn('', 66, 492, 44, 40, () => { overlay = 'rules'; }, { icon: 'help' });
   if (!C.game.over) btn('', 116, 492, 44, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' });
     };
-  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = mS(1.34); mPiece(8, 330, 160, 208, mEdgeL() - 6, 540 - 4 - 208 * k, k, leftCl); } }
+  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = CL_K(); mPiece(8, 330, 160, 208, mEdgeL() - 6, 540 - 4 - 208 * k, k, leftCl); } }
   ctx.restore();
   if (C.phase === 'select') {
     const playB = () => { btn('Jugar carta', 800, 456, 144, 52, confirmCard, { gold: true, disabled: C.sel < 0 || !!C.waitFoe, size: 16, icon: 'play' });
     hintText(C.waitFoe ? 'Esperando al rival…' : C.sel < 0 ? 'Elige una carta' : TOUCH ? 'Toca dos veces para jugar' : 'Doble clic para jugar', 872, 438); };
-    if (!MOBILE) playB(); else { const k = mS(1.34); mPiece(790, 420, 162, 96, mEdgeR() + 8 - 162 * k, 540 - 26 - 96 * k, k, playB); }
+    if (!MOBILE) playB(); else { const k = PB_K(); mPiece(790, 420, 162, 96, mEdgeR() + 8 - 162 * k, 540 - 22 - 96 * k, k, playB); }
   }
   drawCinema(rdt);
   drawVS(); uiStep(rdt);
@@ -3383,7 +3386,7 @@ function drawTacBar() {
   if (C.online || !C.tac) return;
   const T = C.tac, inv = Meta.P.tac || {}, x = 16, y = 384, w = 144, h = 46, sel = C.phase === 'select' && !C.waitFoe;
   pxBox(x, y, w, h, BOX.panel, { c: 4 });
-  hintText(T.used ? 'Objeto usado' : 'Objetos · 1 por partida', 88, 374);
+  hintText(T.used ? 'Objeto usado' : 'Objetos (1 uso)', 88, 374);
   TAC_KEYS.forEach((k, i) => { const cx = x + 26 + i * 46, cy = y + h / 2, n = inv[k] || 0, ok = sel && !T.used && n > 0, on = T.armed === k || T.used === k, hv = ok && hovering(cx - 20, cy - 20, 40, 40);
     if (on) { pxPath(cx - 20, cy - 20, 40, 40, 6); ctx.fillStyle = 'rgba(233,201,131,.35)'; ctx.fill(); }
     ctx.save(); ctx.globalAlpha *= n > 0 && (!T.used || T.used === k) ? 1 : 0.35; drawTacIcon(k, cx, cy - (hv ? 2 : 0), 34); ctx.restore();
@@ -7181,7 +7184,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.91';
+const GAME_VER = 'v0.92';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
