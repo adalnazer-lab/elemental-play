@@ -2787,7 +2787,7 @@ function drawCollection() {
 
 // Colección en celular = mockup de Adal: título y filtros arriba, 3 cartas grandes en carrusel (deslizar o flechas), puntos abajo
 const COLLK = {};
-function drawCollectionM() {
+function drawCollectionM0() {
   const EL = mEdgeL(), ER = mEdgeR(), aw = 44, ag = 14, avail = ER - EL - 2 * (aw + ag), cw = Math.round(Math.min(238, (avail - 48) / 3, (540 - 190 - 70) / CARD_AR)), sp = cw + 24, x0 = 480 - sp * 1.5, x1 = 480 + sp * 1.5;
   const L = Math.round(480 - (sp + cw / 2 + ag) - aw), R = Math.round(480 + (sp + cw / 2 + ag) + aw); // título y botón alineados con las flechas
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; text('CARTAS', L, 86, 11.5, '#d9b56a', 'left', '700', false); ctx.restore(); ctx.fillStyle = 'rgba(217,181,106,.7)'; ctx.fillRect(L + 66, 86, 30, 1.5);
@@ -3570,6 +3570,8 @@ function modalShell(w, h, cap, title, o = {}) {
   return { x, y, w, h, L, R: x + w - 26, CW: w - 52 };
 }
 function modalRule(x, y, w) { ctx.fillStyle = 'rgba(217,181,106,.28)'; ctx.fillRect(x, y, w, 1); }
+
+function drawCollectionM(...a) { const e = Ez.out(clamp01((tNow - SCRT - 0.06) / 0.4)); if (e >= 1) return drawCollectionM0(...a); ctx.save(); ctx.globalAlpha *= e; uiPush(0, (1 - e) * 18); try { return drawCollectionM0(...a); } finally { uiPop(); ctx.restore(); } } // entrada suave
 
 // ===== Combate cinematográfico: choque cuerpo a cuerpo + ataque especial pixel del ganador =====
 // El mundo de efectos mide 320x180 y se pinta a 3x sobre la arena de 960x540 (mismo tamaño de píxel que los personajes).
@@ -7307,7 +7309,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.98';
+const GAME_VER = 'v0.99';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7669,7 +7671,7 @@ function drawDeck() {
 }
 // Mazo en celular = mockup de Adal: cabecera, pestañas, 3 cartas grandes en carrusel (deslizar o flechas), panel de estado a la derecha, barra inferior
 const DECKK = {};
-function drawDeckM(d, pw, unl) {
+function drawDeckM0(d, pw, unl) {
   const XL = Math.max(mEdgeL(), -OX + 33 * WW / 960) - 33, PR = Math.min(mEdgeR(), -OX + 950 * WW / 960), PX = PR - 249;
   LCAP('Cartas / Constructor', XL + 33, 77, '#d9b56a');
   text('Tu mazo', XL + 33, 102, 30, '#fff4dc', 'left', '800', false);
@@ -7859,6 +7861,8 @@ function lobbyPlaySparks(bx, by, bw, bh) { ctx.save(); for (let i = 0; i < 6; i+
 
 // entrada de pantalla: cada pieza llega deslizándose con un pequeño retraso (escalonado < 0.25 s)
 function entK(d, fn) { const e = Ez.out(clamp01((tNow - SCRT - d) / 0.38)); if (e <= 0) return; if (e >= 1) return fn(1); ctx.save(); ctx.globalAlpha *= e; fn(e); ctx.restore(); }
+
+function drawDeckM(...a) { const e = Ez.out(clamp01((tNow - SCRT - 0.06) / 0.4)); if (e >= 1) return drawDeckM0(...a); ctx.save(); ctx.globalAlpha *= e; uiPush(0, (1 - e) * 18); try { return drawDeckM0(...a); } finally { uiPop(); ctx.restore(); } } // entrada suave
 
 // ===== v0.10: barra de navegación común, aspectos (recoloreados), cartas holo y tienda escaparate =====
 
@@ -9153,4 +9157,4 @@ function musicTick() {
   Music.want(n);
 }
 
-</script></body></html>
+</script><script>if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(){})</script></body></html>
