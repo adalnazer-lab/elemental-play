@@ -433,6 +433,7 @@ const Sfx = (() => {
     select() { tone(520, 0.05, 'square', 0.05); tone(780, 0.07, 'square', 0.05, null, 0.05); },
     tab() { noise(0.09, 2400, 0.07, 0, 0.9); tone(540, 0.07, 'triangle', 0.045, 760); },
     flip() { noise(0.12, 2500, 0.12); },
+    hover() { noise(0.05, 3200, 0.035); }, // v0.115: roce suave al pasar el mouse por una carta
     whoosh(d = 0.35, dl = 0) { noise(d, 700, 0.16, dl, 0.8); noise(d * 0.8, 1900, 0.1, dl + 0.04, 0.8); tone(180, d, 'sine', 0.05, 620, dl); },
     slam(dl = 0) { tone(110, 0.55, 'sine', 0.32, 32, dl); tone(58, 0.8, 'triangle', 0.2, 28, dl); noise(0.45, 260, 0.36, dl, 0.7); noise(0.22, 3200, 0.16, dl, 0.8); tone(880, 0.5, 'square', 0.03, 220, dl + 0.02); },
     sting(dl = 0) { tone(392, 0.12, 'square', 0.05, null, dl); tone(587, 0.16, 'square', 0.05, null, dl + 0.08); tone(784, 0.3, 'triangle', 0.07, 1568, dl + 0.16); },
@@ -529,6 +530,9 @@ function elemBadge(el, cx, cy, r) {
 const ANIM_ROWS = ['idle', 'walk', 'attack', 'hit', 'power', 'victory', 'defeat'];
 const ANIM_FPS = { idle: 6, walk: 10, attack: 12, hit: 10, power: 10, victory: 8, defeat: 7 };
 const ANIM_LOOP = { idle: true, walk: true, victory: true };
+// v0.115 (Adal: "la tortuga se ve más grande que el zorro"): el k de cada hoja iguala la altura TOTAL (orejas, cuernos y antenas incluidos),
+// y así los de orejas largas se veían chicos. SIZE_K iguala la masa visible (cuerpo + cabeza, sin partes finas), medida en el cuadro idle 0.
+const SIZE_K = { kaze: 1.16, ryu: 1.00, sora: 1.08, raik: 1.17, bront: 1.06, zeph: 1.15, yuki: 1.14, mori: 1.12, nami: 0.94, hiku: 1.01, kai: 0.98, nox: 0.95, haru: 0.97, taro: 0.99, chu: 1.10, zou: 0.94, shiro: 1.00, wani: 0.95, kuma: 0.98, pen: 0.91, ojika: 1.01, inoshi: 0.88, kamo: 0.93, komori: 0.99, koku: 0.94, tuka: 0.97, neko: 1.01, tatsu: 1.12 }; // conejo, ciervo y dragón: algo menos (orejas, cuernos y alas los harían muy altos)
 function animFrames(ci, anim) { return ANIM_META[CHARS[ci].id].counts[anim]; }
 function drawSprite(ci, anim, t, x, feetY, s, flip, o = {}) {
   const id = CHARS[ci].id, meta = (o.skin && ANIM_META[o.skin]) || ANIM_META[id], im = o.img || (o.skin && typeof skinSheet === 'function' ? skinSheet(ci, o.skin) : IMG['anim_' + id]); if (!im || !(im.naturalWidth || im.width)) return;
@@ -538,7 +542,7 @@ function drawSprite(ci, anim, t, x, feetY, s, flip, o = {}) {
   const lift = o.lift || 0; // altura sobre el suelo (saltos): la sombra se queda en el suelo
   if (o.shadow !== false) { const k = 1 / (1 + lift / 60); ctx.fillStyle = `rgba(30,20,30,${0.3 * k})`; ctx.beginPath(); ctx.ellipse(x, feetY, 11 * s * k, 2.2 * s * k, 0, 0, 7); ctx.fill(); }
   // píxel de arte = número entero de píxeles reales: nítido, sin píxeles desiguales
-  const dev = scale * dpr; if (meta.native) s = s * meta.k; else s = s * (meta.k || 1);
+  const dev = scale * dpr; s = s * (meta.k || 1) * (SIZE_K[id] || 1);
   const acc = o.acc || null;
   ctx.save(); ctx.imageSmoothingEnabled = !!meta.native && s * dev < 1.6; ctx.imageSmoothingQuality = 'high';
   ctx.translate(Math.round(x * dev) / dev, Math.round((feetY - lift) * dev) / dev);
@@ -550,7 +554,7 @@ function drawSprite(ci, anim, t, x, feetY, s, flip, o = {}) {
   const sheet = o.tint ? tintSheet(im, o.tint, id + (o.skin || '')) : im, gear = typeof gearList === 'function' ? gearList(acc) : [];
   const AG = acc && acc.aura && typeof frameGeo === 'function' ? frameGeo(id + (o.skin || ''), im, meta, anim, f) : null;
   if (AG && typeof drawAuraFx === 'function') drawAuraFx(acc.aura, s, t, 'back', meta, AG, { im: sheet, sx: f * cw, sy: r * ch });
-  if (gear.length) { const G = gearCompose(id + (o.skin || '') + (o.tint || ''), sheet, meta, anim, f, gear, t); ctx.save(); ctx.imageSmoothingEnabled = (G.ss === 1 && s * dev < 1.6) || (G.ss > 1 && s * dev < G.ss * 0.9); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(G.c, -(ax + G.ox) * s, -(fy + G.oy) * s, G.c.width / G.ss * s, G.c.height / G.ss * s); ctx.restore(); }
+  if (gear.length) { const G = gearCompose(id + (o.skin || '') + (o.tint || ''), sheet, meta, anim, f, gear, t, id); ctx.save(); ctx.imageSmoothingEnabled = (G.ss === 1 && s * dev < 1.6) || (G.ss > 1 && s * dev < G.ss * 0.9); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(G.c, -(ax + G.ox) * s, -(fy + G.oy) * s, G.c.width / G.ss * s, G.c.height / G.ss * s); ctx.restore(); }
   else ctx.drawImage(sheet, f * cw, r * ch, cw, ch, -ax * s, -fy * s, cw * s, ch * s);
   if (AG && typeof drawAuraFx === 'function') drawAuraFx(acc.aura, s, t, 'front', meta, AG);
   if (o.flash > 0) { ctx.globalAlpha = o.flash * 0.7; ctx.drawImage(tintSheet(im, '#ffffff', id + (o.skin || '')), f * cw, r * ch, cw, ch, -ax * s, -fy * s, cw * s, ch * s); }
@@ -2419,6 +2423,13 @@ function drawCard(card, cx, cy, w, o = {}) {
   if (o.dim) { pxPath(-w / 2, -h / 2, w, h, w * 0.04); ctx.fillStyle = 'rgba(8,12,16,.45)'; ctx.fill(); }
   ctx.restore();
 }
+// v0.115 (Adal): al pasar el mouse por una carta, se ve más grande y encima de todo (Mazo y Colección en la web)
+const CZ = {};
+function cardZoomQ(key, on) { const r = CZ[key] || (CZ[key] = { v: 0, t: tNow }), dt = Math.min(0.05, Math.max(0, tNow - r.t)); r.t = tNow; r.v += ((on ? 1 : 0) - r.v) * Math.min(1, dt * 16); return r.v < 0.004 ? 0 : r.v; }
+function drawCardZoomed(list) { // [{ card, x, y, w, z, k, o }]: la que más creció queda arriba; nunca se sale de la pantalla
+  list.sort((a, b) => a.z - b.z).forEach(it => { const e = Ez.out(clamp01(it.z)), w = it.w * (1 + (it.k || 0.5) * e), h = cardH(w), x = Math.max(mEdgeL() + w / 2 + 6, Math.min(mEdgeR() - w / 2 - 6, it.x)), y = Math.max(h / 2 + 8, Math.min(540 - h / 2 - 8, it.y - 6 * e));
+    ctx.save(); ctx.shadowColor = `rgba(0,0,0,${0.6 * e})`; ctx.shadowBlur = 26 * e; ctx.shadowOffsetY = 10 * e; drawCard(it.card, x, y, w, { ...(it.o || {}), shadow: false }); ctx.restore();
+    if (it.o && it.o.outline) { ctx.strokeStyle = it.o.outline; ctx.lineWidth = 3; pxPath(x - w / 2 - 3, y - h / 2 - 3, w + 6, h + 6, w * 0.05 + 2); ctx.stroke(); } }); }
 function drawToken(card, x, y, w, h, hl, side) {
   x = Math.round(x); y = Math.round(y);
   if (hl) { ctx.fillStyle = '#f3d58e'; pxPath(x - 3, y - 3, w + 6, h + 6, 4); ctx.fill(); }
@@ -2841,12 +2852,16 @@ function drawCollection() {
   text(`${list.length} cartas · toca una para verla`, L, 140, 12, '#c8cfdc', 'left', '500', false);
   const CW = big ? 152 : 94, CH = cardH(CW), SX = (R - L - CW) / (MC - 1), RP = CH + 14, Y0 = pages > 1 ? 158 : 164;
   if (pages > 1) { const py = 508; lobbySmallBtn(400, py, 28, 28, -1, () => { collPage = (collPage + pages - 1) % pages; Sfx.select(); }); lobbySmallBtn(532, py, 28, 28, 1, () => { collPage = (collPage + 1) % pages; Sfx.select(); }); text(`${collPage + 1} / ${pages}`, 480, py + 14, 12, '#d8cfbc', 'center', '700', false); }
+  const zl = [];
   list.slice(collPage * PER, collPage * PER + PER).forEach((c, i) => {
     const col = i % MC, row = Math.floor(i / MC), w = CW, h = CH, x = L + CW / 2 + col * SX, y = Y0 + CH / 2 + row * RP;
-    const hov = hovering(x - w / 2, y - h / 2, w, h);
-    drawCard(c, x, y - (hov ? 5 : 0), w, { outline: hov ? '#ffffff' : null });
+    const hov = !overlay && hovering(x - w / 2, y - h / 2, w, h), z = TOUCH ? 0 : cardZoomQ('co' + c.id, hov);
+    if (hov && !TOUCH && CZ.last !== 'co' + c.id) { CZ.last = 'co' + c.id; Sfx.hover(); }
+    drawCard(c, x, y, w, {});
+    if (z > 0) zl.push({ card: c, x, y, w, z, k: big ? 0.32 : 0.7 });
     hit(x - w / 2, y - h / 2, w, h, () => { Sfx.select(); overlay = 'card:' + c.id; });
   });
+  drawCardZoomed(zl);
 }
 
 // Colección en celular = mockup de Adal: título y filtros arriba, 3 cartas grandes en carrusel (deslizar o flechas), puntos abajo
@@ -2946,7 +2961,7 @@ function confirmCard() {
   C.foeIdx = Bot.choose(C.game, C.level);
   C.myCard = Rules.byId[C.game.p1.hand[C.sel]]; C.foeCard = Rules.byId[C.game.p2.hand[C.foeIdx]];
   if (C.tac.armed) { const k = C.tac.armed; Meta.P.tac[k] = Math.max(0, (Meta.P.tac[k] || 0) - 1); Meta.save(); C.tac.used = k; C.tac.fx = k; C.tac.armed = null; }
-  C.from = handSlot(C.sel, C.game.p1.hand.length);
+  { const r = C.hr && C.hr[C.sel]; C.from = r ? { x: r.x, y: r.y, rot: 0, w: r.w } : handSlot(C.sel, C.game.p1.hand.length); }
   setPhase('lock'); Sfx.click();
 }
 function setPhase(p) { C.phase = p; C.t = 0; }
@@ -2972,8 +2987,8 @@ function grantRewards() {
 const CL_K = () => mS(1.22), PB_K = () => mS(1.26);
 // celular (mockup Combate_ref de Adal): franja inferior con caja de objetos+progreso+botones a la izq., mano al centro, Jugar carta a la der.
 const CBM = () => { const q = mK(), cs = (218 + 68 * q) / 286, bw = 286 * cs, bh = 172 * cs, bx = mEdgeL() - 8, by = 540 - 14 - bh, pw = 140 + 36 * q, ph = 46 + 10 * q, px = mEdgeR() + 6 - pw, py = 540 - 40 - ph; return { cs, bx, by, bw, bh, px, py, pw, ph }; };
-function handBounds() { if (MOBILE) { const g = CBM(); return { l: g.bx + g.bw + 14, r: g.px - 14 }; } return { l: mEdgeL() - 6 + (160 - 8) * CL_K() + 16, r: mEdgeR() + 8 - 162 * PB_K() + (800 - 790) * PB_K() - 16 }; }
-function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(), b = handBounds(), w = Math.min(100 + 18 * q, (b.r - b.l - 4 * 12) / 5), mid = (b.l + b.r) / 2; return { x: mid + k * (w + 12), y: Math.round(540 - 18 - cardH(w) / 2), rot: 0, w }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
+function handBounds() { if (MOBILE) { const g = CBM(); return { l: g.bx + g.bw + 10, r: g.px - 10 }; } return { l: mEdgeL() - 6 + (160 - 8) * CL_K() + 16, r: mEdgeR() + 8 - 162 * PB_K() + (800 - 790) * PB_K() - 16 }; }
+function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(), b = handBounds(), w = Math.min(108 + 22 * q, (b.r - b.l - 4 * 8) / 5), mid = (b.l + b.r) / 2; return { x: mid + k * (w + 8), y: Math.round(540 - 16 - cardH(w) / 2), rot: 0, w }; } return { x: 480 + k * 120, y: 460, rot: 0, w: 106 }; } // v0.115 (Adal): cartas un poco más grandes
 const REV = { w: 172, y: 214, x1: 388, x2: 572 }, STAGE_Y = 128, STAGE_W = 96;
 const FOE_HAND = { x: W - 30, y: 124 }; // debajo del aviso del rival
 function lowPos(a) { return { x: a.x / FXS, y: (FEET - 26) / FXS, g: FEET / FXS }; }
@@ -3164,22 +3179,30 @@ function drawCombat(dt, rdt = dt) {
   if (C.phase !== 'end' && C.phase !== 'intro') {
     hand.forEach((id, i) => { // ranura oscura detrás de cada carta: separadas y legibles
       const s0 = handSlot(i, hand.length), h0 = cardH(s0.w); pxPath(s0.x - s0.w / 2 - 6, s0.y - h0 / 2 - 6, s0.w + 12, h0 + 12, 6); ctx.fillStyle = 'rgba(14,16,32,.45)'; ctx.fill(); });
-    hand.forEach((id, i) => {
+    // v0.115 (Adal): la carta bajo el mouse crece y queda encima de las demás; en el celular (sin mouse) crece la que elegiste
+    const HZ = C.hz || (C.hz = { i: -1, a: [], t: tNow }), dz = Math.min(0.05, Math.max(0, tNow - HZ.t)), TCH = MOBILE || TOUCH, ZK = TCH ? 0.26 : 0.4; HZ.t = tNow;
+    const rectOf = i => { const sl = handSlot(i, hand.length), h = cardH(sl.w), isSel = C.phase === 'select' && i === C.sel, z = Ez.out(clamp01(HZ.a[i] || 0)), w = sl.w * (1 + ZK * z), hh = h * (1 + ZK * z), up = (isSel ? (TCH ? 8 : 22) : 0) + 6 * z, bot = sl.y + h / 2 - up, x = Math.max(mEdgeL() + w / 2 + 2, Math.min(mEdgeR() - w / 2 - 2, sl.x));
+      return { x, y: bot - hh / 2, w, h: hh, sl, base: h, up }; };
+    let fi = -1;
+    if (C.phase === 'select') { if (TCH) fi = C.sel; else { if (HZ.i >= 0 && HZ.i < hand.length) { const r = rectOf(HZ.i); if (hovering(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h + r.up)) fi = HZ.i; }
+      for (let i = 0; i < hand.length && fi < 0; i++) { const sl = handSlot(i, hand.length), h = cardH(sl.w); if (hovering(sl.x - sl.w / 2, sl.y - h / 2 - 10, sl.w, h + 10)) fi = i; } } }
+    if (fi !== HZ.i && fi >= 0 && !TCH) Sfx.hover();
+    HZ.i = fi; for (let i = 0; i < hand.length; i++) HZ.a[i] = (HZ.a[i] || 0) + ((i === fi ? 1 : 0) - (HZ.a[i] || 0)) * Math.min(1, dz * 16);
+    const order = hand.map((_, i) => i).sort((a, b) => (HZ.a[a] || 0) - (HZ.a[b] || 0)); C.hr = [];
+    order.forEach(i => { const id = hand[i];
       if (['lock', 'reveal'].includes(C.phase) && i === C.sel) return;
-      const sl = handSlot(i, hand.length), card = Rules.byId[id], h = cardH(sl.w);
-      const hov = C.phase === 'select' && hovering(sl.x - sl.w / 2, sl.y - h / 2 - 10, sl.w, h);
-      const isSel = C.phase === 'select' && i === C.sel;
-      const up = isSel ? 22 : hov ? 8 : 0;
+      const card = Rules.byId[id], R = rectOf(i), isSel = C.phase === 'select' && i === C.sel;
       const isNew = i === hand.length - 1 && C.deal < 1;
       const dy = isNew ? (1 - ease(C.deal)) * 150 : 0;
-      drawCard(card, sl.x, sl.y - up + dy, sl.w, { rot: isSel ? 0 : sl.rot, outline: isSel ? '#f3d58e' : null, dim: C.phase !== 'select' });
+      C.hr[i] = { x: R.x, y: R.y + dy, w: R.w, top: R.y + dy - R.h / 2 };
+      drawCard(card, R.x, R.y + dy, R.w, { rot: isSel ? 0 : R.sl.rot, outline: isSel ? '#f3d58e' : null, dim: C.phase !== 'select' });
       if (C.phase === 'select' && !isNew) handTags(card).forEach(([lbl, bg, fg], k) => {
-        const ty = sl.y - up - h / 2 - 12 - k * 22; ctx.font = `700 11px ${FONT}`; const tw2 = ctx.measureText(lbl).width + 16;
-        pxPath(sl.x - tw2 / 2, ty - 9, tw2, 18, 4); ctx.fillStyle = '#0b1115'; ctx.fill(); pxPath(sl.x - tw2 / 2 + 2, ty - 7, tw2 - 4, 14, 3); ctx.fillStyle = bg; ctx.fill();
-        text(lbl, sl.x, ty, 11, fg, 'center', '700', false);
+        const ty = R.y - R.h / 2 - 12 - k * 22; ctx.font = `700 11px ${FONT}`; const tw2 = ctx.measureText(lbl).width + 16;
+        pxPath(R.x - tw2 / 2, ty - 9, tw2, 18, 4); ctx.fillStyle = '#0b1115'; ctx.fill(); pxPath(R.x - tw2 / 2 + 2, ty - 7, tw2 - 4, 14, 3); ctx.fillStyle = bg; ctx.fill();
+        text(lbl, R.x, ty, 11, fg, 'center', '700', false);
       });
-      if (C.phase === 'select') hit(sl.x - sl.w / 2, sl.y - h / 2 - up, sl.w, h + up, () => tapCard(i));
     });
+    if (C.phase === 'select') order.forEach(i => { const R = rectOf(i), top = Math.min(R.y - R.h / 2, R.sl.y - R.base / 2 - 10), bot = R.sl.y + R.base / 2; hit(R.x - R.w / 2, top, R.w, bot - top, () => tapCard(i)); }); /* la que crece se registra al final: gana el toque */
     if (C.phase === 'select' && !MOBILE) { arrow(174, 482, -1, () => moveSel(-1)); arrow(786, 482, 1, () => moveSel(1)); }
   }
   // progreso a la victoria
@@ -3742,7 +3765,7 @@ function drawTacBar(o = {}) {
     if (!big && hovering(cx - 20, cy - 20, 40, 40)) { const t = TAC[k]; ctx.font = `600 11px ${FONT}`; const tw = Math.max(ctx.measureText(t.d).width, ctx.measureText(t.name).width) + 24;
       pxBox(x, y - 74, tw, 52, BOX.panel, { c: 4 }); text(t.name + ' · ' + t.when, x + 12, y - 58, 11.5, '#fbe6b4', 'left', '700', false); text(t.d, x + 12, y - 38, 11, '#d6dde6', 'left', '500', false); } });
   // objeto preparado: va junto a la carta elegida
-  if (T.armed && C.phase === 'select' && C.sel >= 0) { const sl = handSlot(C.sel, C.game.p1.hand.length); drawTacIcon(T.armed, sl.x, sl.y - cardH(sl.w) / 2 - 34, 34 + Math.sin(tNow * 5) * 1.5); }
+  if (T.armed && C.phase === 'select' && C.sel >= 0) { const sl = handSlot(C.sel, C.game.p1.hand.length), r = C.hr && C.hr[C.sel]; drawTacIcon(T.armed, r ? r.x : sl.x, (r ? r.top : sl.y - cardH(sl.w) / 2) - 34, 34 + Math.sin(tNow * 5) * 1.5); }
   if (T.armed && C.phase === 'select') hintText(C.sel < 0 ? 'Elige la carta que lo llevará' : TAC[T.armed].name + ' junto a tu carta', 480, 330);
   // lupa: carta del rival vista en privado
   if (T.peekId && (C.phase === 'select' || C.phase === 'lock')) { const c = Rules.byId[T.peekId], cx = 880, cy = 252, cw = 74;
@@ -4732,10 +4755,35 @@ const HAT_DY = { kaze: 7, ryu: 2 };
 const HAT_DY2 = { sora: 3 }; // ajuste extra sobre la corona detectada
 const HAT_SY = { 3: 0.55 };
 // ajuste fino por personaje (revisado a ojo en la rejilla de 27 × 20 gorros): dx = píxeles hacia la cara, s = escala extra, dy = bajar
-const HAT_FIT = { yuki: { dx: 4, s: 1.25, dy: 1 }, kai: { dx: 3 }, haru: { dx: 2 }, hiku: { dx: 2 } }; // corona de hojas: se ve de perfil, aplanada
+const HAT_FIT = { yuki: { dx: 4, dy: 1 }, kai: { dx: 3 }, haru: { dx: 2 }, hiku: { dx: 2 } }; // corona de hojas: se ve de perfil, aplanada
 // objetos de mano a media escala (se sostienen): caja en items_hand_sm y punto de agarre (fracción del ancho/alto)
 const HAND_SM = [[0, 0, 10, 12], [20, 0, 14, 12], [40, 0, 12, 14], [60, 0, 13, 13], [80, 0, 13, 14], [100, 0, 13, 13], [120, 0, 14, 14], [140, 0, 14, 12], [160, 0, 13, 13], [180, 0, 14, 12], [200, 0, 12, 14], [220, 0, 12, 14]];
 const HAND_GRIP = [[0.5, 0.12], [0.5, 0.92], [0.5, 0.2], [0.4, 0.55], [0.5, 0.1], [0.35, 0.6], [0.45, 0.92], [0.5, 0.15], [0.3, 0.55], [0.5, 0.88], [0.45, 0.55], [0.5, 0.3]];
+// v0.115: reducir un objeto a la rejilla del personaje sin deformarlo: cada píxel nuevo toma el color que más área cubre (nunca mezcla colores);
+// el contorno oscuro pesa un poco más para que no se pierda. Así el gorro y el objeto de mano tienen el mismo tamaño de píxel que el personaje.
+const _pxs = new Map();
+function pxScaled(im, b, w, h) {
+  const key = (im.src || '').length + ':' + b.join(',') + ':' + w + 'x' + h; let c = _pxs.get(key); if (c) return c;
+  const s = document.createElement('canvas'); s.width = b[2]; s.height = b[3]; const sg = s.getContext('2d'); sg.drawImage(im, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); const d = sg.getImageData(0, 0, b[2], b[3]).data;
+  c = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'), o = cg.createImageData(w, h), sx = b[2] / w, sy = b[3] / h;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const x0 = x * sx, x1 = x0 + sx, y0 = y * sy, y1 = y0 + sy, votes = new Map();
+    for (let yy = Math.floor(y0); yy < Math.min(b[3], Math.ceil(y1)); yy++) for (let xx = Math.floor(x0); xx < Math.min(b[2], Math.ceil(x1)); xx++) {
+      const wx = Math.min(x1, xx + 1) - Math.max(x0, xx), wy = Math.min(y1, yy + 1) - Math.max(y0, yy); if (wx <= 0 || wy <= 0) continue;
+      const k = (yy * b[2] + xx) * 4; let wgt = wx * wy, col = -1;
+      if (d[k + 3] >= 128) { col = (d[k] << 16) | (d[k + 1] << 8) | d[k + 2]; if (d[k] + d[k + 1] + d[k + 2] < 200) wgt *= 1.45; }
+      votes.set(col, (votes.get(col) || 0) + wgt); }
+    let best = -1, bw = -1; votes.forEach((v, kk) => { if (v > bw) { bw = v; best = kk; } });
+    if (best >= 0) { const k = (y * w + x) * 4; o.data[k] = (best >> 16) & 255; o.data[k + 1] = (best >> 8) & 255; o.data[k + 2] = best & 255; o.data[k + 3] = 255; } }
+  cg.putImageData(o, 0, 0); _pxs.set(key, c); return c;
+}
+// tamaño en pantalla igual para todos (los personajes ya tienen la misma masa, SIZE_K): k de la hoja × SIZE_K = tamaño de su píxel
+const pxUnit = (meta, id) => (meta.k || 1) * ((typeof SIZE_K !== 'undefined' && SIZE_K[id]) || 1);
+const HAT_U = 0.74; // gorro: un píxel del objeto = 0,74 unidades (como en Kaze, aprobado por Adal)
+const HAND_U = 10; // alto en pantalla del objeto de mano (unidades): Kaze lo lleva como hasta ahora
+// tamaño relativo de cada objeto de mano (el bastón y el paraguas son largos; la brújula, chica): Farol, Abanico, Brújula, Carrete, Campana, Pergamino, Paraguas, Cofre, Escudo, Ramo, Bastón, Poción
+const HAND_REL = [1.05, 1.15, 0.9, 0.95, 1, 1.05, 1.45, 1.1, 1.25, 1.15, 1.6, 1];
+const HAND_FIST = 1; // radio (px de hoja) del puño que se repinta sobre el objeto
 const HAT_OV = { 0: 3, 1: 3, 2: 7, 3: 12, 4: 10, 5: 3, 6: 5, 7: 10, 8: 10 };
 const gearList = acc => acc ? GEAR_SLOTS.map(s => acc[s]).filter(v => v && ITEM_BY[v]).map(v => ITEM_BY[v]) : [];
 // capa dibujada de perfil: cae desde los hombros por detrás del cuerpo y ondea
@@ -4768,18 +4816,21 @@ let _gref = null;
 function gearRef() { if (_gref) return _gref; const m = ANIM_META.kaze, im = IMG.anim_kaze; if (!m || !im || !im.naturalWidth) return null; const g = frameGeo('kaze', im, m, 'idle', 0); return (_gref = { hw: g.hw, hwE: g.hwE, H: g.H }); }
 const GEAR_HAT_FIT = 1.0, GEAR_HAND_FIT = 1.3; // ajuste global (1 = como en Kaze)
 function gearScale(key, im, meta, kind) { const R = gearRef(); if (!R || key.startsWith('kaze')) return 1; const G0 = frameGeo(key, im, meta, 'idle', 0); const v = kind === 'head' ? G0.hwE / R.hwE * GEAR_HAT_FIT : G0.H / R.H * GEAR_HAND_FIT; return Math.max(0.4, Math.min(2.5, Math.round(v * 8) / 8)); }
-function gearCompose(key, im, meta, anim, f, gear, t) {
+function gearCompose(key, im, meta, anim, f, gear, t, cid) {
   const cw = meta.cw, ch = meta.ch, r = ANIM_ROWS.indexOf(anim), G = frameGeo(key, im, meta, anim, f), U = G.U, PX = Math.round(40 * U), PY = Math.round(40 * U);
   const SS = 1, W_ = cw + PX * 2, H_ = ch + PY, [c, g] = gearCanvas(W_, H_), ox = PX, oy = PY;
   const has = s => gear.find(it => it.slot === s), hx = ox + G.hx, wy = oy + G.wy, t1 = ox + G.t1;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W_, H_); g.imageSmoothingEnabled = false;
   const bw_ = i => ITEM_PX[i][2], bh_ = i => ITEM_PX[i][3], P = (i, x, y) => gearPx(g, i, x, y);
   g.drawImage(im, f * cw, r * ch, cw, ch, ox, oy, cw, ch);
-  const hn = has('hand'); if (hn) { const j = hn.i - 12, b = HAND_SM[j], im2 = IMG.items_hand_sm, gp = HAND_GRIP[j], bob = anim === 'idle' ? Math.round(Math.sin(t * 3) * 0.6) : 0;
-    if (b && im2 && im2.naturalWidth) { const kz = key.startsWith('kaze') || G.hdx < 0, hxp = kz ? ox + G.t0 + 0.5 * U : ox + G.hdx - 1 * U, hyp = kz ? wy + 1.5 * U : oy + G.hdy, sc = /^(kaze|ryu|sora)/.test(key) ? 0.95 : 0.7, /* Adal: en la mano izquierda (la del lado de la capa) y más pequeño, proporcionado al personaje */ /* objeto de mano al mismo tamaño de píxel que el personaje */ bw = Math.round(b[2] * sc), bh = Math.round(b[3] * sc); g.drawImage(im2, b[0], b[1], b[2], b[3], Math.round(hxp - bw * gp[0]), Math.round(hyp - bh * gp[1] + bob * sc), bw, bh); } }
-  const hd = has('head'); if (hd) { const fk = Object.keys(HAT_FIT).find(k => key.startsWith(k)), FT = fk ? HAT_FIT[fk] : {}, i = hd.i, hs_ = gearScale(key, im, meta, 'head') * (FT.s || 1), w = Math.round(bw_(i) * hs_), h = Math.round(bh_(i) * hs_), hk = Object.keys(HAT_DY).find(k => key.startsWith(k)), ht = hk ? (G.ht + oy) + HAT_DY[hk] : (G.hct + oy) + 1 * U;
+  const hn = has('hand'); if (hn) { const j = hn.i - 12, bs = HAND_SM[j], gp = HAND_GRIP[j], bob = anim === 'idle' ? Math.round(Math.sin(t * 3) * 0.6) : 0, ph = Math.round(HAND_U * HAND_REL[j] / pxUnit(meta, cid)), full = ph > bs[3] * 1.15, b = full ? ITEM_PX[hn.i] : bs, im2 = full ? IMG.items_px : IMG.items_hand_sm;
+    if (b && im2 && im2.naturalWidth) { const kz = key.startsWith('kaze') || G.hdx < 0, hxp = kz ? ox + G.t0 + 0.5 * U : ox + G.hdx - 1 * U, hyp = kz ? wy + 1.5 * U : oy + G.hdy, /* Adal: Kaze lo lleva en la mano izquierda (la del lado de la capa) */
+      sc = Math.abs(ph / b[3] - 1) < 0.08 ? 1 : ph / b[3], bw = Math.max(1, Math.round(b[2] * sc)), bh = Math.max(1, Math.round(b[3] * sc)), x0 = Math.round(hxp - bw * gp[0]), y0 = Math.round(hyp - bh * gp[1] + bob);
+      if (sc === 1) g.drawImage(im2, b[0], b[1], bw, bh, x0, y0, bw, bh); else g.drawImage(pxScaled(im2, b, bw, bh), x0, y0); /* v0.115: en la rejilla de píxel del personaje, sin píxeles deformes */
+      const gx = Math.round(hxp), gy = Math.round(hyp), R = HAND_FIST; g.drawImage(im, f * cw + gx - ox - R, r * ch + gy - oy - R, 2 * R + 1, 2 * R + 1, gx - R, gy - R, 2 * R + 1, 2 * R + 1); /* el puño se repinta encima del mango: se ve agarrado, no pegado */ } }
+  const hd = has('head'); if (hd) { const fk = Object.keys(HAT_FIT).find(k => key.startsWith(k)), FT = fk ? HAT_FIT[fk] : {}, i = hd.i, hv = HAT_U / pxUnit(meta, cid) * (FT.s || 1), hs_ = hv >= 1.5 ? 2 : hv > 0.94 ? 1 : hv, /* v0.115: mismo tamaño en pantalla en todos, en la rejilla de píxel del personaje */ w = Math.round(bw_(i) * hs_), h = Math.round(bh_(i) * hs_), hk = Object.keys(HAT_DY).find(k => key.startsWith(k)), ht = hk ? (G.ht + oy) + HAT_DY[hk] : (G.hct + oy) + 1 * U;
     const k2 = Object.keys(HAT_DY2).find(k => key.startsWith(k)), sy = HAT_SY[headIdx(i)] || 1, hh = Math.round(h * sy), ty0 = Math.round(ht + (k2 ? HAT_DY2[k2] : 0) + (FT.dy || 0) * U + hh * HAT_SINK[headIdx(i)] - hh), G0 = frameGeo(key, im, meta, 'idle', 0), eyR = G0.ey > 0 ? G.hct + (G0.ey - G0.hct) : -1, ty = eyR > 0 ? Math.min(ty0, Math.round(eyR + oy - 1.5 * U - hh)) : ty0;
-    const hxF = hx + (FT.dx || 0) * U; if (sy === 1 && hs_ === 1) P(i, Math.round(hxF - w / 2), ty); else { const b = ITEM_PX[i]; g.drawImage(IMG.items_px, b[0], b[1], b[2], b[3], Math.round(hxF - w / 2), ty, w, hh); } }
+    const hxF = hx + (FT.dx || 0) * U; if (sy === 1 && hs_ === 1) P(i, Math.round(hxF - w / 2), ty); else if (hs_ === 2 && sy === 1) { const b = ITEM_PX[i]; g.drawImage(IMG.items_px, b[0], b[1], b[2], b[3], Math.round(hxF - w / 2), ty, w, hh); } else g.drawImage(pxScaled(IMG.items_px, ITEM_PX[i], w, hh), Math.round(hxF - w / 2), ty); }
   return { c, ox, oy, ss: SS };
 }
 
@@ -7533,7 +7584,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.114';
+const GAME_VER = 'v0.115';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7945,6 +7996,7 @@ function evIcon(kind, cx, cy, a) {
 // ===== MAZO: 12 cartas con presupuesto de poder =====
 let deckMsg = null;
 const DECKUI = { el: 'fire' };
+const DZL = []; // cartas del Mazo que crecen al pasar el mouse (se dibujan al final)
 function drawDeck() {
   if (MOBILE && IMG.chars_bg && IMG.chars_bg.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(IMG.chars_bg, 0, 0, W, H); ctx.restore(); ctx.fillStyle = 'rgba(14,10,26,.5)'; ctx.fillRect(-OX, 0, W + 2 * OX, H); } // celular: dojo de fondo como el mockup del Mazo
   else drawMap(LOBBY.bgMap, { scale: 0.78, y: -10, dim: 'rgba(12,14,30,.9)' });
@@ -7968,13 +8020,15 @@ function drawDeck() {
     hit(tx, TY, w, 30, () => { DECKUI.el = el; if (el === 'grass' || el === 'fire') { const T = Object.keys(THEMES).find(k => THEMES[k].base === el); if (T && Meta.owns(THEMES[T].pack)) setTheme(T, th === T); } Sfx.select(); });
     tx += w + 6; });
   // rejilla del elemento: 5 por fila
+  DZL.length = 0;
   const cards = Rules.CARDS.filter(c => c.el === DECKUI.el).sort((a, b) => a.pow - b.pow), colW = MOBILE ? (GR - GX + 6) / 5 : 126, cw = MOBILE ? Math.floor(Math.min(colW - 18, ((540 - 10 - 128) / 2 - 30) / CARD_AR)) : 104, ch = cardH(cw), gx = GX, gy = MOBILE ? 128 : 196, sp = 6;
   cards.forEach((c, i) => {
     const col = i % 5, row = Math.floor(i / 5), sx = gx + col * colW, sy = gy + row * (ch + 18), x = sx + colW / 2 - 2, y = sy + ch / 2 + 6;
     const inD = d.includes(c.id), locked = !unl.includes(c.id), hv = hovering(sx, sy, colW - 6, ch + 12);
     rr(sx, sy, colW - 6, ch + 12, 8); ctx.fillStyle = inD ? 'rgba(233,201,131,.10)' : 'rgba(10,10,26,.55)'; ctx.fill();
     if (inD || hv) { ctx.strokeStyle = inD ? '#e9c983' : 'rgba(233,201,131,.4)'; ctx.lineWidth = inD ? 1.5 : 1; rr(sx + 0.5, sy + 0.5, colW - 7, ch + 11, 8); ctx.stroke(); }
-    drawCard(c, x, y - (hv && !locked ? 3 : 0), cw, { dim: locked || (!inD && d.length >= Meta.DECK_SIZE), shadow: true });
+    drawCard(c, x, y, cw, { dim: locked || (!inD && d.length >= Meta.DECK_SIZE), shadow: true });
+    { const z = TOUCH ? 0 : cardZoomQ('dk' + c.id, hv && !overlay); if (hv && !TOUCH && CZ.last !== 'dk' + c.id) { CZ.last = 'dk' + c.id; Sfx.hover(); } if (z > 0) DZL.push({ card: c, x, y, w: cw, z, k: 0.5, o: { dim: locked, outline: inD ? '#e9c983' : null } }); } /* v0.115: zoom al pasar el mouse */
     if (inD) { const bx = sx + colW - 6 - 20, by = sy + 4; rr(bx, by, 16, 16, 3); ctx.fillStyle = '#e9c983'; ctx.fill(); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + 4, by + 8); ctx.lineTo(bx + 7, by + 11); ctx.lineTo(bx + 12, by + 5); ctx.stroke(); }
     if (locked) { rr(x - 34, y - 12, 68, 24, 12); ctx.fillStyle = 'rgba(10,10,26,.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(233,201,131,.5)'; ctx.lineWidth = 1; ctx.stroke(); pxIcon('lock', x - 27, y - 7, 1.5); text(`Nivel ${Meta.cardLevel(c.id)}`, x + 7, y + 0.5, 11, '#fbe6b4', 'center', '700', false); }
     hit(sx, sy, colW - 6, ch + 12, () => {
@@ -7995,13 +8049,14 @@ function drawDeck() {
     text('Poder del mazo', L, y + 120, 11.5, '#d8cfbc', 'left', '600', false); text(`${pw} / ${Meta.BUDGET}`, R, y + 120, 12, over ? '#ff9b85' : '#ffd27a', 'right', '700', false); lBar(L, y + 130, R - L, pw / Meta.BUDGET, over ? '#ff9b85' : '#e9c983');
     const mw = 52, mh = cardH(mw), mg = (R - L - mw * 4) / 3;
     for (let i = 0; i < Meta.DECK_SIZE; i++) { const cx = L + (i % 4) * (mw + mg), cy = y + 148 + Math.floor(i / 4) * (mh + 8), id = d[i];
-      if (id) { drawCard(Rules.byId[id], cx + mw / 2, cy + mh / 2, mw, { shadow: false }); hit(cx, cy, mw, mh, () => { Meta.toggleDeck(id); deckMsg = { t: tNow, s: 'Quitada del mazo', ok: true }; Sfx.select(); }); }
+      if (id) { drawCard(Rules.byId[id], cx + mw / 2, cy + mh / 2, mw, { shadow: false }); { const hv2 = !overlay && hovering(cx, cy, mw, mh), z = TOUCH ? 0 : cardZoomQ('dm' + i + id, hv2); if (hv2 && !TOUCH && CZ.last !== 'dm' + i + id) { CZ.last = 'dm' + i + id; Sfx.hover(); } if (z > 0) DZL.push({ card: Rules.byId[id], x: cx + mw / 2 + UIOX, y: cy + mh / 2, w: mw, z, k: 1.6 }); } hit(cx, cy, mw, mh, () => { Meta.toggleDeck(id); deckMsg = { t: tNow, s: 'Quitada del mazo', ok: true }; Sfx.select(); }); }
       else { rr(cx, cy, mw, mh, 5); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.22)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); text('+', cx + mw / 2, cy + mh / 2, 16, 'rgba(233,201,131,.45)', 'center', '600', false); } }
     const ty = y + 148 + 3 * (mh + 8) + 6;
     balancedLines('Haz clic en una carta para añadirla o quitarla. Más poder gana rondas.', R - L, 10.5).slice(0, 2).forEach((l, j) => text(l, L, ty + j * 14, 10.5, '#9aa6b8', 'left', '500', false));
     boardBtn('Listo', L, y + h - 56, R - L, 40, () => { navTo('menu'); Sfx.click(); }, { gold: true, size: 15, icon: 'check' }); }
   };
   if (MOBILE) mPiece(660, 62, 290, 478, mEdgeR() + 6 - 290, 62, 1, rightD); else { uiPush(-4, 0); rightD(); uiPop(); }
+  if (!MOBILE) drawCardZoomed(DZL); /* encima de la rejilla y del panel */
   if (deckMsg && tNow - deckMsg.t < 1.6) { ctx.font = `600 13px ${FONT}`; const w = ctx.measureText(deckMsg.s).width + 32, mx = 335; rr(mx - w / 2, 488, w, 32, 16); ctx.fillStyle = deckMsg.ok ? 'rgba(20,40,24,.92)' : 'rgba(60,18,18,.92)'; ctx.fill(); ctx.strokeStyle = deckMsg.ok ? '#9fe08a' : '#ff9b85'; ctx.lineWidth = 1; ctx.stroke(); text(deckMsg.s, mx, 504, 13, '#fbe6b4', 'center', '600', false); }
 }
 // Mazo en celular = mockup de Adal: cabecera, pestañas, 3 cartas grandes en carrusel (deslizar o flechas), panel de estado a la derecha, barra inferior
