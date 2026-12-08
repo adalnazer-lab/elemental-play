@@ -7311,7 +7311,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.102';
+const GAME_VER = 'v0.103';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7576,13 +7576,13 @@ function rightPanelM(dx) {
   { ctx.save(); rr(mx, my, mw, mh, 6); ctx.clip(); const g = ctx.createLinearGradient(0, my + mh - 40, 0, my + mh); g.addColorStop(0, 'rgba(8,10,24,0)'); g.addColorStop(1, 'rgba(8,10,24,.9)'); ctx.fillStyle = g; ctx.fillRect(mx, my + mh - 40, mw, 40); ctx.restore();
     ctx.strokeStyle = '#b8924e'; ctx.lineWidth = 1.5; rr(mx + 0.75, my + 0.75, mw - 1.5, mh - 1.5, 6); ctx.stroke(); }
   { const nm = LOBBY.map < 0 ? 'Mapa al azar' : MAPS[LOBBY.map].name, mid = mx + mw / 2; ctx.font = `700 15px ${FONT}`; const tw = ctx.measureText(nm).width; pxIcon('dice', mid - tw / 2 - 22, my + mh - 24, 1.8); text(nm, mid + 9, my + mh - 15, 15, '#fff4dc', 'center', '700', false); }
-  for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(689) : X(887), 180, 26, 26, d, () => { LOBBY.map = stepMap(LOBBY.map, d); Sfx.select(); }, { p: 2 });
+  for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(687) : X(883), 175, 32, 38, d, () => { LOBBY.map = stepMap(LOBBY.map, d); Sfx.select(); }, { p: 2 }); // celular: flechas más grandes para el dedo
   { const tx = X(680), ty = 117, tw = 100, th = 26; rr(tx, ty + 2, tw, th, 6); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(tx, ty, tw, th, 6); ctx.fillStyle = '#232243'; ctx.fill(); ctx.strokeStyle = '#b8924e'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.save(); ctx.translate(tx + 18, ty + th / 2); ctx.scale(0.72, 0.72); menuIcon('book', 0, 0, '#e9c983'); ctx.restore(); ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; text('MAPA', tx + 34, ty + th / 2 + 0.5, 12.5, '#e9c983', 'left', '800', false); ctx.restore(); }
   { const ry = 272, rh = 24; ctx.fillStyle = 'rgba(217,181,106,.25)'; ctx.fillRect(X(680), ry - 6, 241, 1);
     ctx.save(); ctx.translate(X(693), ry + rh / 2); ctx.scale(0.75, 0.75); menuIcon('swords', 0, 0, '#e9c983'); ctx.restore(); ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '0.8px'; text('RIVAL', X(708), ry + rh / 2 + 0.5, 12.5, '#e9c983', 'left', '800', false); ctx.restore();
     text(MODES[LOBBY.mode].name, X(845), ry + rh / 2 + 0.5, 14, '#fff4dc', 'center', '700', false);
-    for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(766) : X(898), ry, 23, 24, d, () => { LOBBY.mode = (LOBBY.mode + MODES.length + d) % MODES.length; Sfx.select(); }, { p: 1, flat: true }); }
+    for (const d of [-1, 1]) { const fn = () => { LOBBY.mode = (LOBBY.mode + MODES.length + d) % MODES.length; Sfx.select(); }; hit((d < 0 ? X(766) : X(898)) - 8, ry - 8, 39, 40, fn); lobbyArrow(d < 0 ? X(766) : X(898), ry, 23, 24, d, fn, { p: 1, flat: true }); } }
   { const bi = IMG.tb_play, bx = X(686), by = 312, bw = 231, bh = 60, hv = hovering(bx, by, bw, bh);
     if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const br = Math.sin(tNow * 3.1), sc = (hv ? (mouse.down ? 0.97 : 1.03) : 1) * (1 + 0.018 * br); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.shadowColor = `rgba(255,196,90,${0.45 + 0.3 * br})`; ctx.shadowBlur = 16 + 10 * br; ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); lobbyPlaySparks(bx, by, bw, bh); }
     hit(bx, by, bw, bh, lobbyPlay); if (inv) text('Mazo incompleto: se usará el inicial', x + w / 2, y + h + 12, 9.5, '#e8c9b8', 'center', '600', false); }
@@ -8705,7 +8705,7 @@ function drawCharsM2(ci, ch, P, owned) {
       const sy = ay + TBH + 22, sw2 = (bw - 6) / 2;
       GEAR_SLOTS.forEach((sl, i) => { const worn = P.equip[sl]; shopPill(SLOT_NAME[sl], bx + i * (sw2 + 6), sy, sw2, 32, CHSCR.slot === sl, () => { if (CHSCR.slot !== sl) { CHSCR.slot = sl; CHSCR.gpg = 0; Sfx.select(); } }, worn ? ITEM_BY[worn].i : SLOT_ICON[sl]); });
       const ids = [null, ...ITEMS.filter(g => g.slot === CHSCR.slot).map(g => g.id)], cur = P.equip[CHSCR.slot], GP = 8, gp = Math.ceil(ids.length / GP); CHSCR.gpg = Math.max(0, Math.min(gp - 1, CHSCR.gpg || 0));
-      const AWW = 24, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = sy + 44; let tip = null;
+      const AWW = 30, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = sy + 44; let tip = null;
       ids.slice(CHSCR.gpg * GP, CHSCR.gpg * GP + GP).forEach((id, j) => { const x = gx0 + (j % 4) * (T + 6), y = gy0 + Math.floor(j / 4) * (T + 6), st = id ? gearState(id) : { own: true }, on = cur === id, hv = hovering(x, y, T, T);
         uiTile(x, y, T, T, { on, hv, rar: id && st.own ? ITEM_BY[id].rar : null }); const hc = T / 2;
         if (!id) noneGlyph(x + hc, y + hc); else itemIcon(ITEM_BY[id].i, x + hc, y + (st.own ? hc : hc - 4), T - 8, st.own ? 1 : 0.45);
@@ -8718,7 +8718,7 @@ function drawCharsM2(ci, ch, P, owned) {
       if (!owned) boardBtn('Desbloquear  ' + ch.price, bx, by, bw, bh, () => { SHOP.tab = 'chars'; SHOP.sel = SHOP_ITEMS.find(x => x.id === 'char_' + ch.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true }); else boardBtn(pick.char === ci ? '✓ En uso' : '▶  Usar personaje', bx, by, bw, bh, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 19 });
     } else if (CHSCR.tab === 'aura') {
       const cur = P.equip.aura, ids = [null, ...AURAS2.map(a => a.id)], GP = 12, gp = Math.ceil(ids.length / GP); CHSCR.apg = Math.max(0, Math.min(gp - 1, CHSCR.apg || 0));
-      const AWW = 24, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = ay + TBH + 22; let tip = null;
+      const AWW = 30, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = ay + TBH + 22; let tip = null;
       ids.slice(CHSCR.apg * GP, CHSCR.apg * GP + GP).forEach((id, j) => { const x = gx0 + (j % 4) * (T + 6), y = gy0 + Math.floor(j / 4) * (T + 6), own = !id || Meta.owns(id), on = cur === id, hv = hovering(x, y, T, T), hc = T / 2;
         uiTile(x, y, T, T, { on, hv, rar: id && own ? AURA_BY[id].rar : null });
         if (!id) noneGlyph(x + hc, y + hc); else auraIcon(id, x + hc, y + (own ? hc : hc - 4), T - 6, own ? 1 : 0.45);
