@@ -3144,7 +3144,7 @@ function drawReveal() {
 function drawEnd() {
   const k = ease(C.t / 0.45), wn = C.game.winner, win = wn === 'p1' && !C.foeLeft && !C.abandon, lose = wn === 'p2' && !C.abandon;
   ctx.fillStyle = `rgba(6,8,18,${0.7 * k})`; ctx.fillRect(0, 0, W, H);
-  if (!C.foeLeft && !C.abandon && (wn === 'p1' || wn === 'p2')) return drawEnd2(k, wn, win);
+  if (!C.foeLeft && !C.abandon && (wn === 'p1' || wn === 'p2' || wn === 'draw')) return drawEnd2(k, wn, win);
   const full = !C.foeLeft && !C.abandon && wn !== 'draw', HD = full ? 22 : 0 /* cabecera con el letrero de Adal dentro del panel */, ph = (full ? 500 + HD : 350) + (C.online && !C.foeLeft ? 34 : 0), py = Math.max(full ? 30 : 48, (540 - ph) / 2 + 20) + (1 - k) * 30, cut = full ? 0 : 150, X = 200, PW = 560;
   const ac = win ? ['#ffe39a', '#f0b040'] : lose ? ['#ffb0a0', '#c85a4a'] : ['#e8dcc0', '#a89a80'];
   ctx.save(); ctx.globalAlpha = k;
@@ -3216,9 +3216,9 @@ function drawEnd2(k, wn, win) {
     for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI * 2 / 14); const g = ctx.createLinearGradient(0, 0, 0, -330); g.addColorStop(0, 'rgba(255,214,120,.2)'); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, -330); ctx.lineTo(30, -330); ctx.closePath(); ctx.fill(); }
     ctx.restore(); }
   // letrero de Adal, tal cual
-  { const SIGN = IMG[win ? 'end_win' : 'end_lose']; if (SIGN && SIGN.naturalWidth) { const q = seg(C.t, 0.05, 0.5), sc = 0.55 + 0.45 * Ez.back(q, 2), sh = 146, sw = sh * SIGN.naturalWidth / SIGN.naturalHeight;
+  { const SIGN = wn === 'draw' ? null : IMG[win ? 'end_win' : 'end_lose']; if (SIGN && SIGN.naturalWidth) { const q = seg(C.t, 0.05, 0.5), sc = 0.55 + 0.45 * Ez.back(q, 2), sh = 146, sw = sh * SIGN.naturalWidth / SIGN.naturalHeight;
     ctx.save(); ctx.globalAlpha *= clamp01(q * 3); ctx.translate(LC, 90); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(SIGN, -sw / 2, -sh / 2, sw, sh); ctx.restore(); }
-    else textOutlined(win ? 'VICTORIA' : 'DERROTA', LC, 90, 50, win ? '#ffe39a' : '#ffb0a0', '#0b1115', 6); }
+    else { const q = Ez.back(seg(C.t, 0.05, 0.45), 1.8); ctx.save(); ctx.globalAlpha *= clamp01(q * 3); ctx.translate(LC, 96); ctx.scale(0.6 + 0.4 * q, 0.6 + 0.4 * q); textOutlined(wn === 'draw' ? 'EMPATE' : win ? 'VICTORIA' : 'DERROTA', 0, 0, 58, wn === 'draw' ? '#f0e6cc' : win ? '#ffe39a' : '#ffb0a0', '#0b1115', 7); ctx.restore(); } }
   // racha: pastilla con la llama y flechas a los lados
   if (win && !C.online && P.winStreak > 0 && typeof streakBadge === 'function') { const bq = Ez.out(seg(C.t, 0.45, 0.35)); if (bq > 0) { const n = P.winStreak, tier = streakTier(n), pw = 154, ph = 32, px = LC - pw / 2, py = 164;
     ctx.save(); ctx.globalAlpha *= bq; rr(px, py + 2, pw, ph, 10); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(px, py, pw, ph, 10); ctx.fillStyle = 'rgba(18,16,40,.92)'; ctx.fill(); ctx.strokeStyle = '#d9b56a'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -3226,7 +3226,9 @@ function drawEnd2(k, wn, win) {
       ctx.strokeStyle = 'rgba(233,201,131,.75)'; ctx.lineWidth = 1.5; for (const d of [-1, 1]) { const x0 = LC + d * (pw / 2 + 14), x1 = LC + d * (pw / 2 + 70), cy = py + ph / 2; ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x0, cy); ctx.moveTo(x0 + d * 6, cy - 5); ctx.lineTo(x0, cy); ctx.lineTo(x0 + d * 6, cy + 5); ctx.stroke(); }
       ctx.restore(); } }
   // trío ganador
-  { const rec = C.game[wn].record, set = C.game.winSet.map(i => rec[i]), same = set[0].el === set[1].el;
+  if (wn === 'draw') { const rec = C.game.p1.record || [], set = rec.slice(-3); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6; text('Se alcanzó el límite de 30 rondas sin ganador.', LC, 170, 16, '#f0ece2', 'center', '600', false); if (set.length) text('Tus últimas cartas ganadas', LC, 200, 13, '#d9b56a', 'center', '700', false); ctx.restore();
+    const cw = 152, ch = cardH(cw), cyc = (C.online ? 415 : 425) - ch / 2; set.forEach((c, i) => { const q = seg(C.t, 0.3 + i * 0.12, 0.32), sc = 0.7 + 0.3 * Ez.back(q, 1.8), cx = LC + (i - (set.length - 1) / 2) * 172, cy = cyc + (1 - Ez.out(q)) * 24; if (q <= 0) return; ctx.save(); ctx.globalAlpha *= clamp01(q * 2.5); ctx.translate(cx, cy); ctx.scale(sc, sc); drawCard(c, 0, 0, cw, { side: 'p1', shadow: true }); ctx.restore(); }); }
+  else { const rec = C.game[wn].record, set = C.game.winSet.map(i => rec[i]), same = set[0].el === set[1].el;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6; text((wn === 'p1' ? 'Tu trío ganador: ' : 'Trío del rival: ') + (same ? `tres de ${EL_NAME[set[0].el]}, colores distintos` : 'un elemento de cada tipo') + '.', LC, (win && !C.online && P.winStreak > 0) ? 216 : 194, 16, '#f0ece2', 'center', '600', false); ctx.restore();
     const cw = 152, ch = cardH(cw), cyc = (C.online ? 415 : 425) - ch / 2;
     set.forEach((c, i) => { const q = seg(C.t, 0.3 + i * 0.12, 0.32), sc = 0.7 + 0.3 * Ez.back(q, 1.8), cx = LC + (i - 1) * 172, cy = cyc + (1 - Ez.out(q)) * 24; if (q <= 0) return;
@@ -7309,7 +7311,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.100';
+const GAME_VER = 'v0.101';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
