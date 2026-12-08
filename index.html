@@ -7261,7 +7261,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.93';
+const GAME_VER = 'v0.94';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -8191,6 +8191,7 @@ const SHOP_BANNER = { featured: 'bundle_explorador', chars: 'bundle_trueno', ite
 const KIND_NAME = { char: 'Personaje', skin: 'Aspecto', aura: 'Aura', holo: 'Carta holo', map: 'Mapa', tac: 'Táctico', pack: 'Pack de cartas', bundle: 'Lote' };
 function drawShop() {
   const T = tNow - (SHOP.t0 || (SHOP.t0 = tNow)), eff = shopEff();
+  if (MOBILE) return drawShopR(T, eff); // v0.94: diseño de la referencia de Adal (solo celular)
   // fondo de Adal (farol, puesto y pedestal incluidos), tal cual
   { const im = IMG.shop_bg; if (im && im.naturalWidth) { ctx.save(); if (MOBILE) { const [z, ay] = shopMZ(); ctx.translate(480, ay); ctx.scale(z, z); ctx.translate(-480, -ay); } ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, W, H); ctx.restore(); } else drawMap(2, { scale: 0.78, y: -10, dim: 'rgba(14,16,36,.78)' }); }
   { const f = 0.8 + Math.sin(tNow * 7.3) * 0.08 + Math.sin(tNow * 13.1) * 0.05; for (const [lx0, ly0, r0] of [[64, 112, 46], [654, 168, 52]]) { const [lx, ly] = MOBILE ? shopMP(lx0, ly0) : bgP(lx0, ly0), r = r0 * (MOBILE ? shopMZ()[0] : bgZ()), g = ctx.createRadialGradient(lx, ly, 2, lx, ly, r); g.addColorStop(0, `rgba(255,200,110,${0.28 * f})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(lx - r, ly - r, 2 * r, 2 * r); ctx.restore(); } }
@@ -8267,6 +8268,96 @@ function drawShop() {
 // fondo un poco más cerca y más arriba para que el puesto quede arriba a la derecha y el artículo se vea sobre la ficha
 function shopMZ() { const z = Math.max(1.28, WW / 960); return [z, (208 - 278 * z) / (1 - z)]; }
 function shopMP(x, y) { const [z, ay] = shopMZ(); return [480 + (x - 480) * z, ay + (y - ay) * z]; }
+// ---- Tienda v0.94: referencia de Adal (puesto a la izquierda, pestañas arriba, 3 tarjetas + ficha a la derecha) ----
+function shopStar(x, y, r, a = 1) { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = '#ffe7a8'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r * 0.7, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r * 0.7, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); ctx.restore(); }
+function shopCrown(cx, by, w) { const h = w * 0.55; ctx.save(); ctx.shadowColor = 'rgba(255,200,90,.7)'; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(cx - w / 2, by); ctx.lineTo(cx - w / 2 - 2, by - h * 0.85); ctx.lineTo(cx - w / 4, by - h * 0.45); ctx.lineTo(cx, by - h); ctx.lineTo(cx + w / 4, by - h * 0.45); ctx.lineTo(cx + w / 2 + 2, by - h * 0.85); ctx.lineTo(cx + w / 2, by); ctx.closePath();
+  const g = ctx.createLinearGradient(0, by - h, 0, by); g.addColorStop(0, '#fff0b0'); g.addColorStop(1, '#d99a2e'); ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.strokeStyle = '#8a5a14'; ctx.lineWidth = 1.2; ctx.stroke();
+  for (const [dx, dy] of [[-w / 2 - 2, -h * 0.85], [0, -h], [w / 2 + 2, -h * 0.85]]) { ctx.beginPath(); ctx.arc(cx + dx, by + dy, 2.6, 0, 7); ctx.fillStyle = '#fff6d0'; ctx.fill(); }
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(cx, by - h * 0.32, 2.4, 0, 7); ctx.fill(); }
+function shopLaurel(x, y, d) { ctx.save(); ctx.translate(x, y); ctx.scale(d, 1); ctx.fillStyle = '#e6b44e'; ctx.strokeStyle = '#e6b44e'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(14, -14, 14, Math.PI * 0.55, Math.PI * 1.05); ctx.stroke();
+  for (let i = 0; i < 4; i++) { const a = Math.PI * (0.62 + i * 0.12), px = 14 + Math.cos(a) * 14, py = -14 + Math.sin(a) * 14; ctx.save(); ctx.translate(px, py); ctx.rotate(a + 0.9); ctx.beginPath(); ctx.ellipse(0, -3, 2, 4.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.restore(); }
+function drawShopR(T, eff) {
+  const dxL = MOBILE ? mEdgeL() + 6 - 86 : 0, k = MOBILE ? mS(1.08) : 1, tx = MOBILE ? mEdgeR() - 947 * k : 0, ty = MOBILE ? 66 - 89 * k : 0;
+  // fondo de Adal en espejo: el puesto queda a la izquierda, como en su referencia; acercado para que el pedestal sea grande
+  const z = 1.5, PX = MOBILE ? Math.max(172 + dxL, mEdgeL() + 150) : 172, PY = 398, AX = 202, AY = 280, im = IMG.shop_bg;
+  const bgPt = (fx, fy) => [PX + (fx - AX) * z, PY + (fy - AY) * z];
+  if (im && im.naturalWidth) { ctx.save(); ctx.translate(PX, PY); ctx.scale(z, z); ctx.translate(-AX, -AY); ctx.translate(960, 0); ctx.scale(-1, 1); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, 960, 540); ctx.restore();
+    ctx.fillStyle = 'rgba(10,8,30,.18)'; ctx.fillRect(-OX, 0, W + 2 * OX, H); }
+  else drawMap(2, { scale: 0.78, y: -10, dim: 'rgba(14,16,36,.78)' });
+  { const f = 0.8 + Math.sin(tNow * 7.3) * 0.08 + Math.sin(tNow * 13.1) * 0.05, [lx, ly] = bgPt(960 - 654, 168), r = 52 * z, g = ctx.createRadialGradient(lx, ly, 2, lx, ly, r); g.addColorStop(0, `rgba(255,200,110,${0.3 * f})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(lx - r, ly - r, 2 * r, 2 * r); ctx.restore(); }
+  // estandarte del zorro colgado arriba a la derecha (recorte del mismo fondo)
+  if (!MOBILE && im && im.naturalWidth) { const s = im.naturalWidth / 960, bw = 58, bh = bw * 100 / 54; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 882 * s, 112 * s, 54 * s, 100 * s, tx + 886 * k, 54, bw * k, bh * k); ctx.restore(); }
+  const all = shopList(), PER = 3, pages = Math.max(1, Math.ceil(all.length / PER));
+  if (!SHOP.sel || !all.includes(SHOP.sel)) SHOP.sel = all[(SHOP.pg || 0) * PER] || all[0];
+  if (SHOP.sel && SHOP.pgFor !== SHOP.sel && all.includes(SHOP.sel)) { SHOP.pg = Math.floor(all.indexOf(SHOP.sel) / PER); SHOP.pgFor = SHOP.sel; }
+  SHOP.pg = Math.min(SHOP.pg || 0, pages - 1);
+  const it = SHOP.sel;
+  // personaje / artículo sobre el pedestal
+  if (it) { const sprite = ['char', 'skin', 'gear', 'aura', 'acc'].includes(it.kind) || (it.kind === 'bundle' && it.char != null);
+    const P = sprite ? [278, 0.86] : ({ holo: [262, 0.42], pack: [258, 0.46], map: [282, 0.36], tac: [262, 0.62], bundle: [262, 0.44] })[it.kind] || [262, 0.5];
+    const [cx, cy] = bgPt(AX, P[0]), sc = P[1] * z * 1.2; ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); SHOP.inStall = true; itemPreview(it, 0, 0, true); SHOP.inStall = false; ctx.restore(); }
+  topBar('shop');
+  // título sobre el puesto
+  { ctx.save(); ctx.translate(101 + dxL, 122); ctx.scale(1.7, 1.7); menuIcon('bag', 0, 0, '#f0c45a'); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Tienda', 125 + dxL, 123, 36, '#fff4dc', 'left', '800', false); text(SHOP_SUB[eff] || '', 100 + dxL, 148, 12.5, '#ece6f6', 'left', '500', false); ctx.restore(); }
+  uiPush(tx, ty, k);
+  const setSub = s => { if (SHOP.tab === 'items') { if (SHOP.slot !== s) { SHOP.slot = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } } else if (SHOP.psub !== s) { SHOP.psub = s; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } };
+  // selector grande (Cabeza / Mano, o Lotes / Holo / Tácticos)
+  { const subs = SHOP.tab === 'items' ? GEAR_SLOTS.map(s => [s, SLOT_NAME[s], SLOT_ICON[s]]) : SHOP.tab === 'packs' ? PACK_SUB.map(([s, l]) => [s, l, null]) : [];
+    if (subs.length) { const n = subs.length, sw = n === 2 ? 142 : 104, X = 560 - sw * n / 2, Y = 89, H2 = 38;
+      rr(X, Y + 3, sw * n, H2, H2 / 2); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(X, Y, sw * n, H2, H2 / 2); ctx.fillStyle = 'rgba(16,14,40,.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      subs.forEach(([s, l, ic], i) => { const x = X + i * sw, on = SHOP.tab === 'items' ? SHOP.slot === s : SHOP.psub === s, hv = !on && hovering(x, Y, sw, H2);
+        if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,200,100,.6)'; ctx.shadowBlur = 12; rr(x + 1, Y + 1, sw - 2, H2 - 2, (H2 - 2) / 2); const g = ctx.createLinearGradient(0, Y, 0, Y + H2); g.addColorStop(0, '#ffe7a4'); g.addColorStop(1, '#dba64a'); ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.strokeStyle = '#fff2c8'; ctx.lineWidth = 1.5; rr(x + 1.75, Y + 1.75, sw - 3.5, H2 - 3.5, (H2 - 3.5) / 2); ctx.stroke(); }
+        const col = on ? '#2a1c10' : hv ? '#fff4dc' : '#f0e8d6'; ctx.font = `800 16px ${FONT}`; const lw = ctx.measureText(l).width, bw = lw + (ic != null ? 34 : 0), bx = x + sw / 2 - bw / 2;
+        if (ic != null) itemIcon(ic, bx + 12, Y + H2 / 2, 28); text(l, bx + (ic != null ? 34 : 0), Y + H2 / 2 + 0.5, 16, col, 'left', '800', false);
+        hit(x, Y, sw, H2, () => setSub(s)); });
+      const tw = sw * n / 2 + 18, sp = (Math.sin(tNow * 2.4) + 1) / 2; for (const d of [-1, 1]) { shopStar(560 + d * tw, Y + 14, 7, 0.6 + 0.4 * sp); shopStar(560 + d * (tw + 13), Y + 27, 4.5, 1 - 0.4 * sp); } } }
+  // pestañas
+  { const gap = 6, n = SHOP_TABS.length, X0 = 281, X1 = 947; SHOP.tabFs = 11.5; ctx.font = `700 11.5px ${FONT}`; const lw = SHOP_TABS.map(([, l]) => ctx.measureText(l).width + 34), tot = lw.reduce((a, b) => a + b, 0), extra = (X1 - X0 - gap * (n - 1) - tot) / n; let x = X0;
+    SHOP_TABS.forEach(([id, l, ic], i) => { const w = lw[i] + extra; shopPill(l, x, 142, w, 30, SHOP.tab === id, () => { if (SHOP.tab !== id) { SHOP.tab = id; SHOP.sel = null; SHOP.pg = 0; SHOP.t0 = tNow; Sfx.select(); } }, ic); x += w + gap; }); SHOP.tabFs = null; }
+  // 3 tarjetas grandes; la elegida crece, con corona y laureles
+  const go = d => { SHOP.pg = (SHOP.pg + d + pages) % pages; SHOP.t0 = tNow; SHOP.sel = all[SHOP.pg * PER]; SHOP.pgFor = SHOP.sel; Sfx.click(); };
+  const list = all.slice(SHOP.pg * PER, SHOP.pg * PER + PER), CW = 136, GAP = 8, GX = 315, GY = 210, CH = 222;
+  const order = list.map((c, i) => i).sort((a, b) => (list[a] === SHOP.sel) - (list[b] === SHOP.sel));
+  order.forEach(i => { const c = list[i], q = ease(clamp01((T - i * 0.05) / 0.32)), on = SHOP.sel === c, x = GX + i * (CW + GAP), y = GY + (1 - q) * 16, own = Meta.owns(c.id), C3 = RAR_BG[c.rar] || RAR_BG['Común'];
+    const hv = hovering(x, y, CW, CH), s = on ? 1.08 : 1, ccx = x + CW / 2, ccy = y + CH / 2;
+    ctx.save(); ctx.globalAlpha *= q; ctx.translate(ccx, ccy); ctx.scale(s, s); ctx.translate(-ccx, -ccy);
+    if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,190,80,.85)'; ctx.shadowBlur = 22; rr(x - 3, y - 3, CW + 6, CH + 6, 14); ctx.fillStyle = '#e0a640'; ctx.fill(); ctx.restore(); rr(x - 3, y - 3, CW + 6, CH + 6, 14); const g = ctx.createLinearGradient(0, y, 0, y + CH); g.addColorStop(0, '#ffe7a0'); g.addColorStop(1, '#c98a2a'); ctx.fillStyle = g; ctx.fill(); }
+    shopFrame(x, y, CW, CH, { on, hv, r: 12 });
+    ctx.save(); rr(x + 3, y + 3, CW - 6, CH - 6, 10); ctx.clip();
+    const ay = y + 78;
+    if (on) { ctx.save(); ctx.translate(ccx, ay); ctx.rotate(tNow * 0.25); ctx.globalCompositeOperation = 'lighter'; for (let r = 0; r < 12; r++) { ctx.rotate(Math.PI / 6); const g = ctx.createLinearGradient(0, 0, 0, -120); g.addColorStop(0, 'rgba(255,200,100,.32)'); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-11, -120); ctx.lineTo(11, -120); ctx.closePath(); ctx.fill(); } ctx.restore();
+      const rg = ctx.createRadialGradient(ccx, ay, 4, ccx, ay, 70); rg.addColorStop(0, 'rgba(255,214,130,.5)'); rg.addColorStop(1, 'rgba(255,214,130,0)'); ctx.fillStyle = rg; ctx.fillRect(x, y, CW, CH); }
+    else { const rg = ctx.createRadialGradient(ccx, ay, 6, ccx, ay, 76); rg.addColorStop(0, C3[1] + '55'); rg.addColorStop(1, C3[1] + '00'); ctx.fillStyle = rg; ctx.fillRect(x, y, CW, CH); }
+    if (c.kind === 'gear') itemIcon(c.item, ccx, ay, 104); else { const sc = (PV_SCALE[c.kind] ?? 1) * 1.08; ctx.save(); ctx.translate(ccx, y + ((PV_Y[c.kind] ?? 100) - 6) * 1.08 + 8); ctx.scale(sc, sc); itemPreview(c, 0, 0, false); ctx.restore(); }
+    ctx.restore();
+    if (on) { shopStar(x + 22, y + 34, 7, 0.9); shopStar(x + CW - 20, y + 26, 6, 0.8); shopStar(x + CW - 30, y + 128, 7, 0.9); }
+    let nfs = 18, nl = balancedLines(c.name, CW - 16, nfs, '800'); if (nl.length > 2) { nfs = 14.5; nl = balancedLines(c.name, CW - 14, nfs, '800'); } nl = nl.slice(0, 3); nl.forEach((l, j) => fitTextC(l, ccx, y + 148 + j * (nfs + 2) - (nl.length - 1) * (nfs + 2) / 2, nfs, on ? '#fff0c8' : '#ffffff', CW - 12, '800'));
+    { const bw = CW - 38, bx = ccx - bw / 2, by = y + 174, bh = 33;
+      if (own) text('TUYO', ccx, by + bh / 2, 17, '#8cf08a', 'center', '800', false);
+      else { rr(bx, by + 3, bw, bh, 12); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(bx, by, bw, bh, 12); const g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#e2a63e'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#fff2c8'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.font = `800 18px ${FONT}`; const pw = ctx.measureText(c.price).width, px0 = ccx - (pw + 24) / 2; if (!c.ad) shopCoin(px0 + 8, by + bh / 2, 9); text(c.price, c.ad ? ccx : px0 + 24, by + bh / 2 + 0.5, 18, '#2a1c10', c.ad ? 'center' : 'left', '800', false); } }
+    if (on) { shopLaurel(x + 8, y + CH - 6, 1); shopLaurel(x + CW - 8, y + CH - 6, -1); }
+    ctx.restore();
+    if (on) { ctx.save(); ctx.globalAlpha *= q; shopCrown(ccx, GY - 3 - (CH * 0.04), 40); ctx.restore(); }
+    hit(x, y, CW, CH, () => { if (SHOP.sel !== c) { SHOP.sel = c; SHOP.pgFor = c; Sfx.select(); } }); });
+  const MID = GX + (3 * CW + 2 * GAP) / 2;
+  if (pages > 1) { lobbyArrow(281, 299, 29, 44, -1, () => go(-1), { p: 2 }); lobbyArrow(745, 299, 29, 44, 1, () => go(1), { p: 2 });
+    const DS = 21, pw = pages * DS + 22, px = MID - pw / 2; rr(px, 454, pw, 23, 11.5); ctx.fillStyle = 'rgba(12,12,30,.8)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    for (let p = 0; p < pages; p++) { const on = p === SHOP.pg, dx = MID + (p - (pages - 1) / 2) * DS; ctx.beginPath(); ctx.arc(dx, 465.5, on ? 6 : 4.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); hit(dx - DS / 2, 454, DS, 23, () => { SHOP.pg = p; SHOP.sel = all[p * PER]; SHOP.pgFor = SHOP.sel; Sfx.select(); }); } }
+  // ficha del artículo
+  if (it) { const x = 783, y = 276, w = 164, h = 156, L2 = x + 14; shopFrame(x, y, w, h, { r: 12 });
+    const rc = RAR_COL[it.rar] || '#b9c4d0', C3 = RAR_BG[it.rar] || RAR_BG['Común']; ctx.font = `800 12px ${FONT}`; const rl = (it.rar || 'Común').toUpperCase(), rw = ctx.measureText(rl).width + 26;
+    rr(L2, y + 14, rw, 23, 11.5); ctx.fillStyle = C3[2]; ctx.fill(); ctx.strokeStyle = rc; ctx.lineWidth = 1.3; ctx.stroke(); text(rl, L2 + rw / 2, y + 26, 12, '#ffffff', 'center', '800', false);
+    { let dfs = 13.5, dl = balancedLines(it.desc.join(' '), w - 28, dfs); if (dl.length > 3) { dfs = 11.5; dl = balancedLines(it.desc.join(' '), w - 26, dfs); } dl.slice(0, 4).forEach((l, i, a) => text(l, L2, y + 70 + i * (dfs + 3) - (a.length - 1) * (dfs + 3) / 2, dfs, '#e6e2ee', 'left', '500', false)); }
+    shopDivider(x + 10, x + w - 10, y + 104, true);
+    shopBuyButton(it, x + 7, y + h - 46, w - 14, 34, 13); }
+  uiPop();
+  SWZ = { x: tx + GX * k, y: ty + GY * k, w: (3 * CW + 2 * GAP) * k, h: CH * k, t: tNow, K: SHOP, swipe: d => go(d) };
+}
 function drawShopM(T, eff) {
   const it0 = SHOP.sel;
   const VW = 1204, ks = Math.min(1, WW / VW), ox = -OX + (WW - VW * ks) / 2, oy = 67 + ((540 - 67) - (540 - 67) * ks) / 2 - 67 * ks; // marco virtual del mockup (0..1204 x 0..540)
@@ -8389,7 +8480,7 @@ function drawChars() {
   topBar('chars');
   if (CHSCR.i == null) CHSCR.i = pick.char;
   const ci = CHSCR.i, ch = CHARS[ci], P = Meta.P, owned = charOwned(ci);
-  if (MOBILE) return drawCharsM(ci, ch, P, owned);
+  if (MOBILE) return drawCharsM2(ci, ch, P, owned);
   const leftCol = () => {
   // cabecera
   const nOwn = CHARS.filter((c, i) => charOwned(i)).length;
@@ -8476,6 +8567,107 @@ function charsRightP(ci, ch, P, owned, look) {
   } else boardBtn(pick.char === ci ? '✓ En uso' : 'Usar personaje', ax + 10, by, AW - 20, 42, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 15 });
   }
 // Personajes en celular = mockup de Adal: rejilla 3x3 grande a la izquierda, personaje grande con flechas, panel derecho grande
+// ---- Personajes v0.94 (celular): referencia de Adal — 4 personajes por página, personaje grande al centro, panel de aspectos ----
+function drawCharsM2(ci, ch, P, owned) {
+  const look = myLook(ci), dL = mEdgeL() - 30, dR = mEdgeR() - 947, CPER = 4, cpages = Math.ceil(CHARS.length / CPER);
+  const go = d => { CHSCR.i = (CHSCR.i + d + CHARS.length) % CHARS.length; CHSCR.skin = null; CHSCR.t0 = tNow; CHSCR.cpage = Math.floor(CHSCR.i / CPER); Sfx.select(); };
+  if (CHSCR.cpage == null || CHSCR.cpFor !== CPER || CHSCR.iFor !== ci) { CHSCR.cpage = Math.floor(ci / CPER); CHSCR.cpFor = CPER; CHSCR.iFor = ci; }
+  CHSCR.cpage = Math.max(0, Math.min(cpages - 1, CHSCR.cpage));
+  // personaje grande sobre la plataforma del dojo
+  const [CX, TOP] = bgP(480, 377), ZB = bgZ(), jk = seg(tNow - CHSCR.t0, 0, 0.42), jump = Math.sin(jk * Math.PI) * 26, skin = CHSCR.skin !== null ? CHSCR.skin : look.skin;
+  { const gl = ctx.createRadialGradient(CX, TOP - 80 * ZB, 10, CX, TOP - 80 * ZB, 150 * ZB); gl.addColorStop(0, (EL_OCT[ch.icon] || '#ffd88a') + '30'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(CX - 160 * ZB, TOP - 240 * ZB, 320 * ZB, 260 * ZB); ctx.restore(); }
+  drawSprite(ci, jk < 1 ? 'power' : (tNow % 7) > 5 ? 'victory' : 'idle', tNow, CX, TOP - 2 * ZB, 4.3 * ZB, false, { shadow: false, skin, acc: look.acc, lift: jump, sy: jk < 1 ? 1 + 0.06 * Math.sin(jk * Math.PI * 2) : 1 });
+  // centro: nombre, rareza · elemento, divisor y flechas a los lados del personaje
+  { const rar = charRar(ch), rc = RAR_COL[rar], q = Ez.out(seg(tNow - CHSCR.t0, 0, 0.3)); ctx.save(); ctx.globalAlpha = q; ctx.translate(0, (1 - q) * -8);
+    ctx.font = `800 40px ${FONT}`; const nw = ctx.measureText(ch.name).width; elemIcon(ch.icon, CX - nw / 2 - 22, 116, 36);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2; text(ch.name, CX + 20, 116, 40, '#ffffff', 'center', '800', false); ctx.restore();
+    ctx.font = `800 13px ${FONT}`; const tag = (rar + '  ·  ' + (EL_NAME[ch.icon] || '')).toUpperCase(), tw = ctx.measureText(tag).width + 40;
+    rr(CX - tw / 2, 141, tw, 26, 13); ctx.fillStyle = 'rgba(14,12,32,.9)'; ctx.fill(); ctx.strokeStyle = '#d9b56a'; ctx.lineWidth = 1.5; ctx.stroke(); text(tag, CX, 154.5, 13, rar === 'Común' ? '#fff4dc' : rc, 'center', '800', false);
+    shopDivider(CX - 70, CX + 70, 176, true); ctx.restore();
+    lobbyArrow(CX - 156, 322, 40, 44, -1, () => go(-1), { p: 3 }); lobbyArrow(CX + 116, 322, 40, 44, 1, () => go(1), { p: 3 }); }
+  // izquierda: título y 2 x 2
+  uiPush(dL, 0, 1);
+  { const nOwn = CHARS.filter((c, i) => charOwned(i)).length; ctx.save(); ctx.translate(58, 116); ctx.scale(1.7, 1.7); menuIcon('char', 0, 0, '#f0d28c'); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; text('Personajes', 84, 115, 32, '#fff4dc', 'left', '800', false); text(nOwn + ' de ' + CHARS.length + ' desbloqueados', 164, 142, 13, '#e6e2ee', 'center', '500', false); ctx.restore();
+    shopDivider(40, 288, 160, true); }
+  { const TW = 122, TH = 126, GX = 37, GY = 176, SX = TW + 10, SY = TH + 10;
+    CHARS.slice(CHSCR.cpage * CPER, CHSCR.cpage * CPER + CPER).forEach((c, j) => { const i = CHSCR.cpage * CPER + j, q = Ez.back(clamp01((tNow - (CHSCR.pgT || 0) - j * 0.05) / 0.3), 1.4);
+      const x = GX + (j % 2) * SX, y = GY + Math.floor(j / 2) * SY, on = i === ci, own = charOwned(i), hv = hovering(x, y, TW, TH), im = IMG['portrait_' + c.id], s = (0.85 + 0.15 * q) * (on ? 1 + 0.02 * Math.sin(tNow * 3) : 1);
+      ctx.save(); ctx.globalAlpha *= clamp01(q * 1.5); ctx.translate(x + TW / 2, y + TH / 2); ctx.scale(s, s); ctx.translate(-x - TW / 2, -y - TH / 2);
+      if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,190,80,.85)'; ctx.shadowBlur = 18; rr(x - 3, y - 3, TW + 6, TH + 6, 13); ctx.fillStyle = '#e0a640'; ctx.fill(); ctx.restore(); rr(x - 3, y - 3, TW + 6, TH + 6, 13); const g = ctx.createLinearGradient(0, y, 0, y + TH); g.addColorStop(0, '#ffe7a0'); g.addColorStop(1, '#c98a2a'); ctx.fillStyle = g; ctx.fill(); }
+      shopFrame(x, y, TW, TH, { on, hv, r: 11 });
+      ctx.save(); rr(x + 3, y + 3, TW - 6, TH - 6, 9); ctx.clip();
+      { const C3 = RAR_BG[charRar(c)] || RAR_BG['Común'], rg = ctx.createRadialGradient(x + TW / 2, y + TH * 0.45, 4, x + TW / 2, y + TH * 0.45, TW * 0.7); rg.addColorStop(0, C3[1] + '55'); rg.addColorStop(1, C3[1] + '00'); ctx.fillStyle = rg; ctx.fillRect(x, y, TW, TH); }
+      if (im && im.naturalWidth) { ctx.imageSmoothingEnabled = false; drawCover(im, x + 3, y + 3, TW - 6, TH - 30); }
+      if (!own) { ctx.fillStyle = 'rgba(10,10,26,.5)'; ctx.fillRect(x, y, TW, TH - 28); }
+      const bg = ctx.createLinearGradient(0, y + TH - 40, 0, y + TH); bg.addColorStop(0, 'rgba(8,8,20,0)'); bg.addColorStop(0.45, 'rgba(8,8,20,.8)'); ctx.fillStyle = bg; ctx.fillRect(x, y + TH - 40, TW, 40); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(x + 18, y + 18, 15, 0, 7); ctx.fillStyle = 'rgba(10,8,24,.75)'; ctx.fill(); ctx.restore(); elemIcon(c.icon, x + 18, y + 18, 26);
+      if (!own) pxIcon('lock', x + TW - 22, y + TH - 48, 1.6);
+      if (own) fitTextC(c.name, x + TW / 2, y + TH - 15, 17, on ? '#fff0c8' : '#ffffff', TW - 12, '800'); else { ctx.font = `800 15px ${FONT}`; const pw = ctx.measureText(c.price).width, px0 = x + TW / 2 - (pw + 18) / 2; shopCoin(px0 + 7, y + TH - 15, 7); text(c.price, px0 + 18, y + TH - 14.5, 15, '#ffe08a', 'left', '800', false); }
+      ctx.restore();
+      hit(x, y, TW, TH, () => { if (CHSCR.i !== i) { CHSCR.i = i; CHSCR.skin = null; CHSCR.t0 = tNow; Sfx.select(); } }); });
+    const flip = d => { CHSCR.cpage = (CHSCR.cpage + d + cpages) % cpages; CHSCR.pgT = tNow; Sfx.click(); };
+    if (cpages > 1) { const py = 462, mid = GX + (2 * TW + 10) / 2; lobbyArrow(GX + 20, py, 44, 36, -1, () => flip(-1), { p: 3 }); lobbyArrow(GX + 2 * TW + 10 - 64, py, 44, 36, 1, () => flip(1), { p: 3 });
+      const DS = Math.min(16, 120 / cpages); for (let p = 0; p < cpages; p++) { const dx = mid + (p - (cpages - 1) / 2) * DS, on = p === CHSCR.cpage; ctx.beginPath(); ctx.arc(dx, py + 18, on ? 6 : 4.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); } }
+    SWZ = { x: dL + GX, y: GY, w: 2 * TW + 10, h: 2 * TH + 10, t: tNow, K: CHSCR, swipe: d => flip(d) }; }
+  uiPop();
+  // derecha: panel con pestañas de icono + texto
+  uiPush(dR, 0, 1);
+  { const ax = 663, ay = 146, AW = 284, AH = 316; shopFrame(ax, ay, AW, AH, { r: 14 }); const TBH = 58, pw3 = (AW - 12) / 3;
+    [['skins', 'Aspectos', 'shirt'], ['gear', 'Objetos', 'box'], ['aura', 'Auras', 'spark']].forEach(([id, l, ic], i) => { const x = ax + 6 + i * pw3, y = ay + 6, on = CHSCR.tab === id, hv = !on && hovering(x, y, pw3, TBH);
+      if (on) { ctx.save(); ctx.shadowColor = 'rgba(255,200,100,.5)'; ctx.shadowBlur = 10; rr(x, y, pw3, TBH, 10); const g = ctx.createLinearGradient(0, y, 0, y + TBH); g.addColorStop(0, '#ffe7a4'); g.addColorStop(1, '#d6a046'); ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(x + pw3 / 2, y + TBH + 1); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffe7a4'; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
+      else if (i > 0 && CHSCR.tab !== [['skins'], ['gear'], ['aura']][i - 1][0]) { ctx.fillStyle = 'rgba(217,181,106,.25)'; ctx.fillRect(x, y + 12, 1, TBH - 24); }
+      const col = on ? '#2a1c10' : hv ? '#ffffff' : '#ece4d2'; shopPx(ic, x + pw3 / 2, y + 21, col, 2.4); text(l, x + pw3 / 2, y + 44, 15, col, 'center', '800', false);
+      hit(x, y, pw3, TBH, () => { if (CHSCR.tab !== id) { CHSCR.tab = id; CHSCR.tabT = tNow; Sfx.select(); } }); });
+    ctx.fillStyle = 'rgba(217,181,106,.3)'; ctx.fillRect(ax + 10, ay + TBH + 10, AW - 20, 1);
+    const bx = ax + 12, bw = AW - 24, bh = 50, by = ay + AH - bh - 14, qt = Ez.out(seg(tNow - (CHSCR.tabT || 0), 0, 0.25));
+    ctx.save(); ctx.globalAlpha *= qt; ctx.translate((1 - qt) * 10, 0);
+    if (CHSCR.tab === 'skins') {
+      const list = [{ id: null, name: 'Original', rar: 'Común', own: true }, ...(SKINS[ch.id] || []).map(s => ({ ...s, own: Meta.owns(s.id) }))];
+      const n = 4, gw = (bw - 3 * 6) / n, th = 92, ty0 = ay + TBH + 26;
+      list.slice(0, n).forEach((sk, i) => { const x = bx + i * (gw + 6), y = ty0, on = (CHSCR.skin !== null ? CHSCR.skin : look.skin) === sk.id, hv = hovering(x, y, gw, th), C3 = RAR_BG[sk.rar] || RAR_BG['Común'];
+        shopFrame(x, y, gw, th, { on, hv, r: 9 });
+        ctx.save(); rr(x + 2, y + 2, gw - 4, th - 4, 7); ctx.clip(); const g = ctx.createRadialGradient(x + gw / 2, y + th * 0.55, 2, x + gw / 2, y + th * 0.55, 50); g.addColorStop(0, C3[1] + '66'); g.addColorStop(1, C3[1] + '00'); ctx.fillStyle = g; ctx.fillRect(x, y, gw, th);
+        drawSprite(ci, 'idle', tNow + i * 0.4, x + gw / 2, y + th - 6, 1.9, false, { skin: sk.id }); if (!sk.own) { ctx.fillStyle = 'rgba(10,10,26,.35)'; ctx.fillRect(x, y, gw, th); } ctx.restore();
+        if (!sk.own) pxIcon('lock', x + gw - 16, y + th - 18, 1.4);
+        hit(x, y, gw, th, () => { CHSCR.skin = sk.id; if (sk.own && owned) Meta.setSkin(ch.id, sk.id); Sfx.select(); }); });
+      if (list.length === 1) text('Pronto tendrá aspectos nuevos', ax + AW / 2, ty0 + th + 22, 13, '#9aa4b8', 'center', '500', false);
+      { const cur = list.find(sk => (CHSCR.skin !== null ? CHSCR.skin : look.skin) === sk.id) || list[0]; text(cur.name, ax + AW / 2, ty0 + th + 22, 16, '#fff4dc', 'center', '800', false); text(cur.own ? ((P.skins[ch.id] || null) === cur.id ? 'Equipado' : 'Disponible') : (cur.rar || '').toUpperCase() + '  ·  ' + cur.price, ax + AW / 2, ty0 + th + 42, 12.5, cur.own ? '#8cf08a' : (RAR_COL[cur.rar] || '#c8cfdc'), 'center', '700', false); }
+      const sel = CHSCR.skin !== null && (SKINS[ch.id] || []).find(q => q.id === CHSCR.skin);
+      if (!owned) boardBtn('Desbloquear  ' + ch.price, bx, by, bw, bh, () => { SHOP.tab = 'chars'; SHOP.sel = SHOP_ITEMS.find(x => x.id === 'char_' + ch.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true });
+      else if (sel && !Meta.owns(sel.id)) boardBtn('Ver en la tienda', bx, by, bw, bh, () => { SHOP.tab = 'skins'; SHOP.sel = SHOP_ITEMS.find(x => x.id === sel.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true });
+      else boardBtn(pick.char === ci ? '✓ En uso' : '▶  Usar personaje', bx, by, bw, bh, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 19 });
+    } else if (CHSCR.tab === 'gear') {
+      const sy = ay + TBH + 22, sw2 = (bw - 6) / 2;
+      GEAR_SLOTS.forEach((sl, i) => { const worn = P.equip[sl]; shopPill(SLOT_NAME[sl], bx + i * (sw2 + 6), sy, sw2, 32, CHSCR.slot === sl, () => { if (CHSCR.slot !== sl) { CHSCR.slot = sl; CHSCR.gpg = 0; Sfx.select(); } }, worn ? ITEM_BY[worn].i : SLOT_ICON[sl]); });
+      const ids = [null, ...ITEMS.filter(g => g.slot === CHSCR.slot).map(g => g.id)], cur = P.equip[CHSCR.slot], GP = 8, gp = Math.ceil(ids.length / GP); CHSCR.gpg = Math.max(0, Math.min(gp - 1, CHSCR.gpg || 0));
+      const AWW = 24, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = sy + 44; let tip = null;
+      ids.slice(CHSCR.gpg * GP, CHSCR.gpg * GP + GP).forEach((id, j) => { const x = gx0 + (j % 4) * (T + 6), y = gy0 + Math.floor(j / 4) * (T + 6), st = id ? gearState(id) : { own: true }, on = cur === id, hv = hovering(x, y, T, T);
+        uiTile(x, y, T, T, { on, hv, rar: id && st.own ? ITEM_BY[id].rar : null }); const hc = T / 2;
+        if (!id) noneGlyph(x + hc, y + hc); else itemIcon(ITEM_BY[id].i, x + hc, y + (st.own ? hc : hc - 4), T - 8, st.own ? 1 : 0.45);
+        if (!st.own) { pxIcon('lock', x + 4, y + 4, 1.1); text(st.lvl ? 'Nv. ' + st.lvl : st.it ? st.it.price : '', x + hc, y + T - 8, 10.5, st.lvl ? '#c8d2dc' : '#ffe08a', 'center', '800', false); }
+        if (hv && id) tip = [ITEM_BY[id].name, x + hc, y];
+        hit(x, y, T, T, () => { if (!st.own) { if (st.it) { SHOP.tab = 'items'; SHOP.slot = ITEM_BY[id].slot; SHOP.sel = st.it; navTo('shop'); } else Sfx.click(); return; }
+          if (cur !== id) { if (id === null) Meta.equip(CHSCR.slot, cur); else Meta.equip(CHSCR.slot, id); CHSCR.t0 = tNow; Sfx.select(); } }); });
+      if (gp > 1) { const my = gy0 + T + 3 - 22; lobbyArrow(bx, my, AWW, 44, -1, () => { CHSCR.gpg = (CHSCR.gpg + gp - 1) % gp; Sfx.click(); }, { p: 2 }); lobbyArrow(bx + bw - AWW, my, AWW, 44, 1, () => { CHSCR.gpg = (CHSCR.gpg + 1) % gp; Sfx.click(); }, { p: 2 }); }
+      if (tip) tileTip(tip[0], tip[1], tip[2], ax + 4, ax + AW - 4);
+      if (!owned) boardBtn('Desbloquear  ' + ch.price, bx, by, bw, bh, () => { SHOP.tab = 'chars'; SHOP.sel = SHOP_ITEMS.find(x => x.id === 'char_' + ch.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true }); else boardBtn(pick.char === ci ? '✓ En uso' : '▶  Usar personaje', bx, by, bw, bh, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 19 });
+    } else if (CHSCR.tab === 'aura') {
+      const cur = P.equip.aura, ids = [null, ...AURAS2.map(a => a.id)], GP = 12, gp = Math.ceil(ids.length / GP); CHSCR.apg = Math.max(0, Math.min(gp - 1, CHSCR.apg || 0));
+      const AWW = 24, gx0 = bx + AWW + 6, gw0 = bw - 2 * (AWW + 6), T = (gw0 - 3 * 6) / 4, gy0 = ay + TBH + 22; let tip = null;
+      ids.slice(CHSCR.apg * GP, CHSCR.apg * GP + GP).forEach((id, j) => { const x = gx0 + (j % 4) * (T + 6), y = gy0 + Math.floor(j / 4) * (T + 6), own = !id || Meta.owns(id), on = cur === id, hv = hovering(x, y, T, T), hc = T / 2;
+        uiTile(x, y, T, T, { on, hv, rar: id && own ? AURA_BY[id].rar : null });
+        if (!id) noneGlyph(x + hc, y + hc); else auraIcon(id, x + hc, y + (own ? hc : hc - 4), T - 6, own ? 1 : 0.45);
+        if (!own) { pxIcon('lock', x + 4, y + 4, 1.1); text(AURA_BY[id].price, x + hc, y + T - 8, 10.5, '#ffe08a', 'center', '800', false); }
+        if (hv && id) tip = [AURA_BY[id].name, x + hc, y];
+        hit(x, y, T, T, () => { if (!own) { SHOP.tab = 'auras'; SHOP.sel = SHOP_ITEMS.find(x => x.id === id); navTo('shop'); return; } if (cur !== id) { if (id === null) Meta.equip('aura', cur); else Meta.equip('aura', id); CHSCR.t0 = tNow; Sfx.select(); } }); });
+      if (gp > 1) { const my = gy0 + 1.5 * (T + 6) - 25; lobbyArrow(bx, my, AWW, 44, -1, () => { CHSCR.apg = (CHSCR.apg + gp - 1) % gp; Sfx.click(); }, { p: 2 }); lobbyArrow(bx + bw - AWW, my, AWW, 44, 1, () => { CHSCR.apg = (CHSCR.apg + 1) % gp; Sfx.click(); }, { p: 2 }); }
+      if (tip) tileTip(tip[0], tip[1], tip[2], ax + 4, ax + AW - 4);
+      if (!owned) boardBtn('Desbloquear  ' + ch.price, bx, by, bw, bh, () => { SHOP.tab = 'chars'; SHOP.sel = SHOP_ITEMS.find(x => x.id === 'char_' + ch.id); navTo('shop'); }, { icon: 'bag', size: 19, gold: true }); else boardBtn(pick.char === ci ? '✓ En uso' : '▶  Usar personaje', bx, by, bw, bh, () => { pick.char = ci; LOBBY.cheer = tNow; CHSCR.t0 = tNow; Sfx.win(); }, { gold: pick.char !== ci, size: 19 });
+    } else { const k = Math.min((AW - 12) / 334, (AH - TBH - 22) / 404); mPiece(612, 118, 334, 404, ax + 6 + (AW - 12 - 334 * k) / 2, ay + TBH + 14, k, () => charsRightPM(ci, ch, P, owned, look)); }
+    ctx.restore(); }
+  uiPop();
+}
 function drawCharsM(ci, ch, P, owned) {
   const VW = 1204, ks = Math.min(1, WW / VW), ox = -OX + (WW - VW * ks) / 2, oy = 67 + ((540 - 67) - (540 - 67) * ks) / 2 - 67 * ks, look = myLook(ci);
   const go = d => { CHSCR.i = (CHSCR.i + d + CHARS.length) % CHARS.length; CHSCR.skin = null; CHSCR.t0 = tNow; CHSCR.cpage = Math.floor(CHSCR.i / 9); Sfx.select(); };
