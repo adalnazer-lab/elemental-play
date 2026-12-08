@@ -296,19 +296,23 @@ function baseT() { ctx.setTransform(scale * dpr, 0, 0, scale * dpr, OX * scale *
 // lo que se dibuja a pantalla completa (fondos, velos) se extiende solo a los lados anchos
 (function () {
   const fr = ctx.fillRect.bind(ctx), cr = ctx.clearRect.bind(ctx), di = ctx.drawImage.bind(ctx);
-  const isBase = () => { if (!OX) return false; const m = ctx.getTransform(), k = scale * dpr; return Math.abs(m.a - k) < 1e-6 && Math.abs(m.d - k) < 1e-6 && !m.b && !m.c && Math.abs(m.e - OX * k) < 0.5 && Math.abs(m.f) < 0.5; };
-  const full = (x, y, w, h) => x <= 0.5 && y <= 0.5 && x + w >= W - 0.5 && y + h >= H - 0.5, wide = (x, w) => x <= 0.5 && x + w >= W - 0.5;
-  ctx.fillRect = function (x, y, w, h) { if (wide(x, w) && isBase()) return fr(-OX, y, w + 2 * OX, h); return fr(x, y, w, h); };
-  ctx.clearRect = function (x, y, w, h) { if (wide(x, w) && isBase()) return cr(-OX, y, w + 2 * OX, h); return cr(x, y, w, h); };
+  // en coordenadas de pantalla: si lo dibujado cubre todo el ancho del área 960 (también con la cámara en zoom), se extiende a todo el lienzo
+  const span = (x, w) => { if (!OX) return null; const m = ctx.getTransform(); if (m.b || m.c || m.a <= 0) return null; const k = scale * dpr, L = OX * k, R = (OX + W) * k, x0 = m.a * x + m.e, x1 = m.a * (x + w) + m.e;
+    if (x0 > L + 1 || x1 < R - 1 || (x0 <= 0.5 && x1 >= cv.width - 0.5)) return null; return { x: (0 - m.e) / m.a, w: cv.width / m.a, m }; };
+  const tall = (y, h, m) => { const y0 = m.d * y + m.f, y1 = m.d * (y + h) + m.f; return y0 <= 1 && y1 >= cv.height - 1; };
+  ctx.fillRect = function (x, y, w, h) { const s = span(x, w); return s ? fr(s.x, y, s.w, h) : fr(x, y, w, h); };
+  ctx.clearRect = function (x, y, w, h) { const s = span(x, w); return s ? cr(s.x, y, s.w, h) : cr(x, y, w, h); };
   ctx.drawImage = function (im, ...a) {
     let sx = 0, sy = 0, sw, sh, dx, dy, dw, dh;
     if (a.length === 4) { [dx, dy, dw, dh] = a; sw = im.naturalWidth || im.width; sh = im.naturalHeight || im.height; }
     else if (a.length === 8) [sx, sy, sw, sh, dx, dy, dw, dh] = a;
     else return di(im, ...a);
-    if (!(full(dx, dy, dw, dh) && isBase())) return di(im, ...a);
+    const s = span(dx, dw); if (!s || !tall(dy, dh, s.m)) return di(im, ...a);
     // cubrir: ensanchar el destino y recortar arriba/abajo de la fuente para no deformar
-    const nw = dw + 2 * OX, k = dw / nw, nsh = sh * k, nsy = sy + (sh - nsh) * 0.5;
-    return di(im, sx, nsy, sw, nsh, dx - OX, dy, nw, dh);
+    const ex = s.x, nw = s.w, fx = sw / dw, IW = im.naturalWidth || im.width, nsx = sx - (dx - ex) * fx, nsw = nw * fx;
+    if (nsx >= -0.5 && nsx + nsw <= IW + 0.5) return di(im, Math.max(0, nsx), sy, Math.min(nsw, IW), sh, ex, dy, nw, dh); // panorámica: hay imagen a los lados, sin deformar ni recortar
+    const k = dw / nw, nsh = sh * k, nsy = sy + (sh - nsh) * 0.5;
+    return di(im, sx, nsy, sw, nsh, ex, dy, nw, dh);
   };
 })();
 window.addEventListener('resize', fit); fit();
@@ -7106,7 +7110,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.81';
+const GAME_VER = 'v0.82';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
