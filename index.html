@@ -3492,7 +3492,7 @@ function drawRulesGuide() {
       if (j === 0) text('o', x + 156, ry + 39, 10.5, '#e9c983', 'left', '700', false); }); }
   // pie
   const fy = y1 + hh + 14; ctx.fillStyle = 'rgba(217,181,106,.28)'; ctx.fillRect(L, fy, CW, 1);
-  const NOTES = [['Packs: ', 'Hielo juega como Planta y Electricidad como Fuego.'], ['Ritmo: ', '20 s por ronda · ronda 30 = empate · teclas 1–5 y Enter.']];
+  const NOTES = [['Packs: ', 'Hielo juega como Planta y Electricidad como Fuego.'], ['Ritmo: ', '20 s por ronda · ronda 30 = empate' + (TOUCH || MOBILE ? ' · toca una carta dos veces para jugarla.' : ' · teclas 1–5 y Enter.')]];
   NOTES.forEach(([a, b], i) => { const yy = fy + 22 + i * 17; text(a, L, yy, 10.5, '#e9c983', 'left', '700', false); ctx.font = `700 10.5px ${FONT}`; text(b, L + ctx.measureText(a).width, yy, 10.5, '#aab4c8', 'left', '500', false); });
   boardBtn('Entendido', X + PW - 28 - 150, fy + 12, 150, 38, () => { overlay = null; Sfx.click(); }, { gold: true, size: 15 });
 }
@@ -7314,7 +7314,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.105';
+const GAME_VER = 'v0.106';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
