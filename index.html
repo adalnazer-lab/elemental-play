@@ -2420,19 +2420,20 @@ function cardCarousel(K, list, x0, x1, cy, cw, sp, o) {
   const tgt = n > 3 ? Math.min(K.p * 3, n - 3) : 0; if (K.pos == null) K.pos = tgt; K.pos += (tgt - K.pos) * Math.min(1, frameDt * 12); if (Math.abs(tgt - K.pos) < 0.003) K.pos = tgt;
   const drag = SWG && SWG.z.K === K ? -SWG.dx / sp : 0, pos = Math.max(-0.6, Math.min(Math.max(0, n - 3) + 0.6, K.pos + drag)), ch = cardH(cw), mid = (x0 + x1) / 2, cx0 = mid - sp;
   const go = d => { K.p = Math.max(0, Math.min(pages - 1, K.p + d)); Sfx.select(); };
-  ctx.save(); ctx.beginPath(); ctx.rect(x0, cy - ch / 2 - 30, x1 - x0, ch + 60); ctx.clip();
+  ctx.save(); // sin recorte: las cartas que salen se desvanecen y se achican un poco (nunca se ven cortadas)
   for (let i = Math.floor(pos) - 2; i <= Math.ceil(pos) + 4; i++) { if (i < 0 || i >= n) continue; const x = cx0 + (i - pos) * sp, out = Math.max(0, Math.abs(x - mid) - sp * 1.02) / sp;
-    if (Math.abs(x - mid) > (x1 - x0) / 2 + cw) continue; ctx.globalAlpha = Math.max(0.12, 1 - out * 1.3);
+    const al = Math.max(0, 1 - out * 1.8); if (al <= 0.01) continue; ctx.globalAlpha = al * al;
     const vis = out < 0.05 && !drag, hv = vis && hovering(x - cw / 2, cy - ch / 2, cw, ch) && !TOUCH;
     drawCard(list[i], x, cy - (hv ? 5 : 0), cw, { shadow: true, outline: hv ? '#ffffff' : null, ...(o.cardOpt ? o.cardOpt(list[i]) : {}) });
     if (o.deco) o.deco(list[i], x, cy - (hv ? 5 : 0), cw, ch);
     if (vis && o.tap) hit(x - cw / 2, cy - ch / 2, cw, ch, () => o.tap(list[i])); }
   ctx.restore();
   SWZ = { x: x0, y: cy - ch / 2, w: x1 - x0, h: ch, t: tNow, K, swipe: d => go(d) };
-  const aw = o.aw || 40, ah = o.ah || 46; if (pages > 1) { lobbyArrow(x0 - aw - (o.ag || 10), cy - ah / 2, aw, ah, -1, () => go(-1), { p: Math.round(aw / 13) }); lobbyArrow(x1 + (o.ag || 10), cy - ah / 2, aw, ah, 1, () => go(1), { p: Math.round(aw / 13) }); }
+  const aw = o.aw || 40, ah = o.ah || 46, ag = o.ag || 14, ex = sp + cw / 2 + ag; // flechas pegadas a las cartas visibles, a la misma distancia en ambos lados
+  if (pages > 1) { lobbyArrow(Math.round(mid - ex - aw), Math.round(cy - ah / 2), aw, ah, -1, () => go(-1), { p: Math.round(aw / 13) }); lobbyArrow(Math.round(mid + ex), Math.round(cy - ah / 2), aw, ah, 1, () => go(1), { p: Math.round(aw / 13) }); }
   if (o.dotsY && pages > 1) { const DS = 22, pw = pages * DS + 18, px = mid - pw / 2; if (o.dotsPill !== false) { rr(px, o.dotsY - 13, pw, 26, 13); ctx.fillStyle = 'rgba(12,12,30,.7)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,181,106,.3)'; ctx.lineWidth = 1; ctx.stroke(); }
     for (let k = 0; k < pages; k++) { const on = k === K.p, dx = mid + (k - (pages - 1) / 2) * DS; ctx.beginPath(); ctx.arc(dx, o.dotsY, on ? 6 : 4.5, 0, 7); ctx.fillStyle = on ? '#ffd88a' : 'rgba(200,200,220,.45)'; ctx.fill(); hit(dx - DS / 2, o.dotsY - 13, DS, 26, () => { K.p = k; Sfx.select(); }); } }
-  return { pages };
+  return { pages, L: mid - ex - aw, R: mid + ex + aw };
 }
 let UIOX = 0, UIOY = 0, UIS = 1, HITCLIP = null; const UISTK = []; // bloque de UI dibujado con translate/scale: los toques siguen al bloque
 const hovering = (x, y, w, h) => { const mx = (mouse.x - UIOX) / UIS, my = (mouse.y - UIOY) / UIS; if (HITCLIP && !(mx >= HITCLIP[0] && mx <= HITCLIP[0] + HITCLIP[2] && my >= HITCLIP[1] && my <= HITCLIP[1] + HITCLIP[3])) return false; return mx >= x && mx <= x + w && my >= y && my <= y + h; };
@@ -2822,7 +2823,7 @@ function grantRewards() {
   let trio = null; if (win && g.winSet) { const s3 = g.winSet.map(i => g.p1.record[i]); trio = s3[0].el === s3[1].el ? 'same' : 'diff'; }
   C.reward = Meta.onGameEnd({ win, draw: g.winner === 'draw', char: CHARS[C.me].id, trio, ...st });
 }
-function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(); return { x: 480 + k * (114 + 14 * q), y: 462 - 10 * q, rot: 0, w: 96 + 18 * q }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
+function handSlot(i, n) { const k = i - (n - 1) / 2; if (MOBILE) { const q = mK(); return { x: 480 + k * (114 + 36 * q), y: 462 - 42 * q, rot: 0, w: 96 + 46 * q }; } return { x: 480 + k * 114, y: 462, rot: 0, w: 96 }; }
 const REV = { w: 172, y: 214, x1: 388, x2: 572 }, STAGE_Y = 128, STAGE_W = 96;
 const FOE_HAND = { x: W - 30, y: 124 }; // debajo del aviso del rival
 function lowPos(a) { return { x: a.x / FXS, y: (FEET - 26) / FXS, g: FEET / FXS }; }
@@ -2969,6 +2970,7 @@ function drawCinema(rdt) {
 function drawCombat(dt, rdt = dt) {
   const sdt = hitStop > 0 ? 0 : dt;
   ctx.save();
+  if (MOBILE) { const z = 1.45, ay = (300 - FEET * z) / (1 - z); ctx.translate(480, ay); ctx.scale(z, z); ctx.translate(-480, -ay); } // celular: arena más cerca, luchadores grandes y arriba de la mano (mockup de Adal)
   const cam = cineCam(); if (cam.z !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); }
   if (punch) { punch.t += dt; const k = Math.max(0, 1 - punch.t / 0.28), z = 1 + 0.035 * k * k; ctx.translate(punch.x, punch.y); ctx.scale(z, z); ctx.translate(-punch.x, -punch.y); if (punch.t > 0.28) punch = null; }
   if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
@@ -2987,11 +2989,12 @@ function drawCombat(dt, rdt = dt) {
   const ws = C.game.over ? C.game.winSet : null;
   ctx.save(); ctx.globalAlpha = 1 - 0.92 * ease(cineK);
   const hudL = () => drawHudSide(C.me, C.game.p1.record, false, 'Tú', C.game.winner === 'p1' ? ws : null), hudR = () => drawHudSide(C.foe, C.game.p2.record, true, 'Rival', C.game.winner === 'p2' ? ws : null);
-  if (!MOBILE) { hudL(); hudR(); } else { const k = mS(1.2); mPiece(0, 0, 420, 120, mEdgeL() - 4, 2, k, hudL); mPiece(540, 0, 420, 120, mEdgeR() + 4 - 420 * k, 2, k, hudR); FOE_HAND.x = mEdgeR() - 8; FOE_HAND.y = 2 + 116 * k + 12; }
-  pxBox(424, 8, 112, 62, BOX.panel, { c: 6 });
+  if (!MOBILE) { hudL(); hudR(); } else { const k = mS(1.3); mPiece(0, 0, 420, 120, mEdgeL() - 4, 2, k, hudL); mPiece(540, 0, 420, 120, mEdgeR() + 4 - 420 * k, 2, k, hudR); FOE_HAND.x = mEdgeR() - 8; FOE_HAND.y = 2 + 116 * k + 12; }
+  const roundBox = () => { pxBox(424, 8, 112, 62, BOX.panel, { c: 6 });
   text('RONDA ' + C.game.round, 480, 24, 13, '#C7A66A', 'center', '700');
   const tm = C.phase === 'select' ? Math.max(0, Math.ceil(C.timer)) : '-';
-  text(String(tm), 480, 50, 28, C.phase === 'select' && C.timer < 6 ? '#ff8a6a' : PAL.parch, 'center', '700');
+  text(String(tm), 480, 50, 28, C.phase === 'select' && C.timer < 6 ? '#ff8a6a' : PAL.parch, 'center', '700'); };
+  if (!MOBILE) roundBox(); else { const k = mS(1.35); mPiece(420, 4, 120, 70, 480 - 60 * k, 6, k, roundBox); }
 
   // mano del rival
   const nf = C.game.p2.hand.length;
@@ -3041,12 +3044,12 @@ function drawCombat(dt, rdt = dt) {
   btn('', 66, 492, 44, 40, () => { overlay = 'rules'; }, { icon: 'help' });
   if (!C.game.over) btn('', 116, 492, 44, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' });
     };
-  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = mS(1.2); mPiece(8, 330, 160, 208, mEdgeL() - 4, 540 - 2 - 208 * k, k, leftCl); } }
+  if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = mS(1.34); mPiece(8, 330, 160, 208, mEdgeL() - 6, 540 - 4 - 208 * k, k, leftCl); } }
   ctx.restore();
   if (C.phase === 'select') {
     const playB = () => { btn('Jugar carta', 800, 456, 144, 52, confirmCard, { gold: true, disabled: C.sel < 0 || !!C.waitFoe, size: 16, icon: 'play' });
     hintText(C.waitFoe ? 'Esperando al rival…' : C.sel < 0 ? 'Elige una carta' : TOUCH ? 'Toca dos veces para jugar' : 'Doble clic para jugar', 872, 438); };
-    if (!MOBILE) playB(); else { const k = mS(1.25); mPiece(790, 420, 162, 96, mEdgeR() + 6 - 162 * k, 540 - 4 - 96 * k, k, playB); }
+    if (!MOBILE) playB(); else { const k = mS(1.34); mPiece(790, 420, 162, 96, mEdgeR() + 8 - 162 * k, 540 - 26 - 96 * k, k, playB); }
   }
   drawCinema(rdt);
   drawVS(); uiStep(rdt);
@@ -7178,7 +7181,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.89';
+const GAME_VER = 'v0.90';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
@@ -7395,16 +7398,16 @@ function drawLobby(T) {
     { const x = 665, w = 113, hv = hovering(x, y, w, h); pill(x, w, hv); ctx.save(); ctx.translate(x + 21, y + h / 2); ctx.scale(0.7, 0.7); lobbyCoin(0, 0); ctx.restore(); text(String(P.tokens), x + 38, y + h / 2 + 0.5, 14, '#fff4dc', 'left', '700', false); plus(x + w - 26); hit(x, y, w, h, () => navTo('shop')); }
     { const x = 788, w = 109, hv = hovering(x, y, w, h); pill(x, w, hv); lobbyTicket(x + 22, y + h / 2); text(String(P.tickets || 0), x + 42, y + h / 2 + 0.5, 14, '#fff4dc', 'left', '700', false); plus(x + w - 26); hit(x, y, w, h, () => navTo('shop')); }
     { const x = 910, gy = 27, w = 35, hh = 35, hv = hovering(x, gy, w, hh); rr(x, gy + 3, w, hh, 7); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(); rr(x, gy, w, hh, 7); ctx.fillStyle = hv ? '#2c2a50' : '#1e1d3a'; ctx.fill(); ctx.strokeStyle = hv ? '#f6dc9e' : '#b8924e'; ctx.lineWidth = 1.5; ctx.stroke(); menuIcon('gear', x + w / 2, gy + hh / 2, hv ? '#fff4dc' : '#f4ecd9'); hit(x, gy, w, hh, () => { overlay = 'settings'; Sfx.click(); }); } };
-  if (!MOBILE) topRight(); else { const k = 1.08, R2 = Math.min(mEdgeR() + 5, -OX + 941 * WW / 960); mPiece(660, 22, 290, 46, R2 - (945 - 660) * k, 36 - 7 * k, k, topRight); }
+  if (!MOBILE) topRight(); else { const k = 1.08, R2 = Math.max(mEdgeL() + 273 + 300, Math.min(mEdgeR(), -OX + 936 * WW / 960)); mPiece(660, 22, 290, 46, R2 - (945 - 660) * k, 28 - 7 * k, k, topRight); } // borde derecho = borde del panel derecho; arriba alineado con el perfil
   // logo
   { const lg = IMG.logo, lw = MOBILE ? 256 : 276; if (lg && lg.naturalWidth) { const lh = lw * lg.naturalHeight / lg.naturalWidth, lx = Math.round((MOBILE ? 481 : 485) - lw / 2), ly = MOBILE ? 22 : 34;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.shadowColor = 'rgba(14,12,34,.7)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; ctx.drawImage(lg, lx, ly, lw, lh); ctx.restore(); } }
 
   if (!MOBILE) { lobbyLeftPanel(ch, P, D); lobbyBottomBar(1); }
   else { const xl = Math.max(mEdgeL(), -OX + 23 * WW / 960), L = () => lobbyLeft(ch, P, D); // celular = mockup exacto de Adal (medidas de su imagen 1672x941 x 0.574)
-    mPiece(14, 18, 273, 62, xl, 30, 1.063, L);
-    mPiece(14, 248, 273, 171, xl, 118, 0.975, L);
-    mPiece(14, 127, 273, 103, xl, 313, 0.975, L);
+    mPiece(14, 18, 273, 62, xl, 28, 1, L); // las tres tarjetas con el mismo ancho y bordes, separadas 16 px
+    mPiece(14, 248, 273, 171, xl, 106, 1, L);
+    mPiece(14, 127, 273, 103, xl, 293, 1, L);
     mPiece(130, 476, 708, 48, 480 - 354 * 1.2, 459 - 3 * 1.2, 1.2, () => lobbyBottomBar(1)); }
   const pk = 0;
   // panel derecho (ref. exacta): pestaña MAPA, vista del mapa con flechas, fila Rival y JUGAR
@@ -7434,19 +7437,19 @@ function drawLobby(T) {
 // vista previa del mapa elegido (al azar: los tres mapas se van fundiendo)
 // panel derecho del celular con las medidas exactas del mockup de Adal (mapa grande, fila rival, JUGAR grande)
 function rightPanelM(dx) {
-  const X = v => v + dx, x = X(666), y = 127, w = 270, h = 272, inv = !Meta.deckValid(); lobbyFrame(x, y, w, h, false);
-  const mx = X(680), my = 150, mw = 241, mh = 119; drawMapPreview(mx, my, mw, mh); hit(mx + 40, my, mw - 80, mh, () => { LOBBY.map = stepMap(LOBBY.map, 1); Sfx.select(); });
+  const X = v => v + dx, x = X(666), y = 106, w = 270, h = 290, inv = !Meta.deckValid(); lobbyFrame(x, y, w, h, false);
+  const mx = X(680), my = 129, mw = 241, mh = 128; drawMapPreview(mx, my, mw, mh); hit(mx + 40, my, mw - 80, mh, () => { LOBBY.map = stepMap(LOBBY.map, 1); Sfx.select(); });
   { ctx.save(); rr(mx, my, mw, mh, 6); ctx.clip(); const g = ctx.createLinearGradient(0, my + mh - 40, 0, my + mh); g.addColorStop(0, 'rgba(8,10,24,0)'); g.addColorStop(1, 'rgba(8,10,24,.9)'); ctx.fillStyle = g; ctx.fillRect(mx, my + mh - 40, mw, 40); ctx.restore();
     ctx.strokeStyle = '#b8924e'; ctx.lineWidth = 1.5; rr(mx + 0.75, my + 0.75, mw - 1.5, mh - 1.5, 6); ctx.stroke(); }
   { const nm = LOBBY.map < 0 ? 'Mapa al azar' : MAPS[LOBBY.map].name, mid = mx + mw / 2; ctx.font = `700 15px ${FONT}`; const tw = ctx.measureText(nm).width; pxIcon('dice', mid - tw / 2 - 22, my + mh - 24, 1.8); text(nm, mid + 9, my + mh - 15, 15, '#fff4dc', 'center', '700', false); }
-  for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(689) : X(887), 203, 26, 26, d, () => { LOBBY.map = stepMap(LOBBY.map, d); Sfx.select(); }, { p: 2 });
-  { const tx = X(680), ty = 138, tw = 100, th = 26; rr(tx, ty + 2, tw, th, 6); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(tx, ty, tw, th, 6); ctx.fillStyle = '#232243'; ctx.fill(); ctx.strokeStyle = '#b8924e'; ctx.lineWidth = 1.4; ctx.stroke();
+  for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(689) : X(887), 180, 26, 26, d, () => { LOBBY.map = stepMap(LOBBY.map, d); Sfx.select(); }, { p: 2 });
+  { const tx = X(680), ty = 117, tw = 100, th = 26; rr(tx, ty + 2, tw, th, 6); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); rr(tx, ty, tw, th, 6); ctx.fillStyle = '#232243'; ctx.fill(); ctx.strokeStyle = '#b8924e'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.save(); ctx.translate(tx + 18, ty + th / 2); ctx.scale(0.72, 0.72); menuIcon('book', 0, 0, '#e9c983'); ctx.restore(); ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; text('MAPA', tx + 34, ty + th / 2 + 0.5, 12.5, '#e9c983', 'left', '800', false); ctx.restore(); }
-  { const ry = 284, rh = 24; ctx.fillStyle = 'rgba(217,181,106,.25)'; ctx.fillRect(X(680), ry - 6, 241, 1);
+  { const ry = 272, rh = 24; ctx.fillStyle = 'rgba(217,181,106,.25)'; ctx.fillRect(X(680), ry - 6, 241, 1);
     ctx.save(); ctx.translate(X(693), ry + rh / 2); ctx.scale(0.75, 0.75); menuIcon('swords', 0, 0, '#e9c983'); ctx.restore(); ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '0.8px'; text('RIVAL', X(708), ry + rh / 2 + 0.5, 12.5, '#e9c983', 'left', '800', false); ctx.restore();
     text(MODES[LOBBY.mode].name, X(845), ry + rh / 2 + 0.5, 14, '#fff4dc', 'center', '700', false);
     for (const d of [-1, 1]) lobbyArrow(d < 0 ? X(766) : X(898), ry, 23, 24, d, () => { LOBBY.mode = (LOBBY.mode + MODES.length + d) % MODES.length; Sfx.select(); }, { p: 1, flat: true }); }
-  { const bi = IMG.tb_play, bx = X(686), by = 327, bw = 231, bh = 55, hv = hovering(bx, by, bw, bh);
+  { const bi = IMG.tb_play, bx = X(686), by = 312, bw = 231, bh = 60, hv = hovering(bx, by, bw, bh);
     if (bi && bi.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const sc = hv ? (mouse.down ? 0.97 : 1.03) : 1; ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); ctx.restore(); }
     hit(bx, by, bw, bh, lobbyPlay); if (inv) text('Mazo incompleto: se usará el inicial', x + w / 2, y + h + 12, 9.5, '#e8c9b8', 'center', '600', false); }
 }
@@ -7544,18 +7547,18 @@ function drawDeckM(d, pw, unl) {
   const XL = Math.max(mEdgeL(), -OX + 33 * WW / 960) - 33, PR = Math.min(mEdgeR(), -OX + 950 * WW / 960), PX = PR - 249;
   LCAP('Cartas / Constructor', XL + 33, 77, '#d9b56a');
   text('Tu mazo', XL + 33, 102, 30, '#fff4dc', 'left', '800', false);
-  text('Filtra por elemento y elige las cartas que quieres llevar a la arena.', XL + 36, 124, 12, '#c8cfdc', 'left', '500', false);
-  { const bw = 172, bx = Math.min(XL + 491, PX - 14 - bw), by = 82, hv = hovering(bx, by, bw, 32); lobbyFrame(bx, by, bw, 32, hv); menuIcon('retry', bx + 22, by + 16, hv ? '#fbe6b4' : '#e9c983'); text('Mazo inicial', bx + 40, by + 16.5, 14, hv ? '#fff4dc' : '#f2e6cc', 'left', '700', false);
+  text('Filtra por elemento y elige las cartas que quieres llevar a la arena.', XL + 33, 124, 12, '#c8cfdc', 'left', '500', false);
+  const aw = 32, ag = 8, x0 = XL + 26 + aw + ag, x1 = PX - 12 - aw - ag, sp = Math.min(200, (x1 - x0) / 3), cw = Math.round(Math.min(180, sp - 16, 196 / CARD_AR)), cy = 300, RC = (x0 + x1) / 2 + sp + cw / 2 + 14 + aw;
+  { const bw = 172, bx = Math.round(RC - bw), by = 136.5, hv = hovering(bx, by, bw, 32); lobbyFrame(bx, by, bw, 32, hv); menuIcon('retry', bx + 22, by + 16, hv ? '#fbe6b4' : '#e9c983'); text('Mazo inicial', bx + 40, by + 16.5, 14, hv ? '#fff4dc' : '#f2e6cc', 'left', '700', false);
     hit(bx, by, bw, 32, () => { Meta.resetDeck(); deckMsg = { t: tNow, s: 'Mazo inicial restaurado', ok: true }; Sfx.flip(); }); }
   const tabs = [['fire', 'Fuego', 'fire', null], ['water', 'Agua', 'water', null], ['grass', 'Planta', 'grass', null]];
   for (const k of ['ice', 'bolt']) if (Meta.owns(THEMES[k].pack)) tabs.push([THEMES[k].base, THEMES[k].name, THEMES[k].el, k]);
-  const curTheme = el => Meta.P.theme[el] || null, TW = Math.min(139, (PX - 30 - (XL + 39) - (tabs.length - 1) * 12) / tabs.length);
-  tabs.forEach(([el, label, ic, th], i) => { const tx = XL + 39 + i * (TW + 12), ty = 136, on = DECKUI.el === el && curTheme(el) === th, hv = hovering(tx, ty, TW, 33);
+  const curTheme = el => Meta.P.theme[el] || null, TW = Math.min(139, (RC - 172 - 16 - (XL + 33) - (tabs.length - 1) * 12) / tabs.length);
+  tabs.forEach(([el, label, ic, th], i) => { const tx = XL + 33 + i * (TW + 12), ty = 136, on = DECKUI.el === el && curTheme(el) === th, hv = hovering(tx, ty, TW, 33);
     rr(tx, ty + 2, TW, 33, 8); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill(); rr(tx, ty, TW, 33, 8); ctx.fillStyle = on ? 'rgba(233,201,131,.18)' : hv ? 'rgba(40,36,64,.95)' : 'rgba(20,18,40,.85)'; ctx.fill(); ctx.strokeStyle = on ? '#e9c983' : 'rgba(150,160,200,.35)'; ctx.lineWidth = on ? 2 : 1.2; ctx.stroke();
     ctx.font = `700 15px ${FONT}`; const lw = ctx.measureText(label).width, gx = tx + TW / 2 - (lw + 28) / 2; elemIcon(ic, gx + 10, ty + 16.5, 20); text(label, gx + 28, ty + 17, 15, on ? '#fff4dc' : '#e8dcc4', 'left', '700', false);
     hit(tx, ty, TW, 33, () => { DECKUI.el = el; DECKK.p = 0; if (el === 'grass' || el === 'fire') { const T = Object.keys(THEMES).find(k => THEMES[k].base === el); if (T && Meta.owns(THEMES[T].pack)) setTheme(T, th === T); } Sfx.select(); }); });
   const cards = Rules.CARDS.filter(c => c.el === DECKUI.el).sort((a, b) => a.pow - b.pow);
-  const aw = 32, ag = 8, x0 = XL + 26 + aw + ag, x1 = PX - 12 - aw - ag, sp = Math.min(200, (x1 - x0) / 3), cw = Math.round(Math.min(180, sp - 16, 196 / CARD_AR)), cy = 300;
   cardCarousel(DECKK, cards, x0, x1, cy, cw, sp, { aw, ah: 37, ag, dotsY: 442, dotsPill: false,
     cardOpt: c => ({ dim: !unl.includes(c.id) || (!d.includes(c.id) && d.length >= Meta.DECK_SIZE) }),
     deco: (c, x, y, w, h) => { const inD = d.includes(c.id);
