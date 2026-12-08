@@ -190,7 +190,7 @@ const Meta = (() => {
       deck: STARTER.slice(), owned: [], equip: { head: null, face: null, back: null, body: null, pack: null, waist: null, weapon: null, shield: null, wings: null, fx: null, aura: null }, skins: {}, lastReward: null, tac: { bubble: 1, lens: 1, amulet: 1 } };
   }
   let P = fresh();
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) P = Object.assign(fresh(), s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { const f = fresh(), isO = o => o && typeof o === 'object' && !Array.isArray(o); for (const k in s) f[k] = isO(f[k]) && isO(s[k]) ? Object.assign({}, f[k], s[k]) : s[k]; P = f; } /* guardados viejos: se completan las claves nuevas */ } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
   function daily() {
     const d = day();
@@ -286,7 +286,7 @@ const ctx = cv.getContext('2d');
 let scale = 1, dpr = 1, OX = 0, WW = W;
 // v0.81 pantallas anchas: el diseño sigue en 960x540 (centrado), pero el lienzo se ensancha hasta 21:9 y los fondos llenan los lados
 function fit() {
-  dpr = window.devicePixelRatio || 1;
+  dpr = Math.min(window.devicePixelRatio || 1, (typeof MOBILE !== 'undefined' && MOBILE) ? 2 : 3); // celular: máximo 2x (más fluido y menos batería; el pixel art se ve igual)
   const ar = window.innerWidth / Math.max(1, window.innerHeight);
   WW = Math.round(Math.max(W, Math.min(H * 21 / 9, H * ar))); OX = (WW - W) / 2;
   scale = Math.min(window.innerWidth / WW, window.innerHeight / H);
@@ -3080,6 +3080,12 @@ function drawCombat(dt, rdt = dt) {
   if (!C.game.over) btn('', 116, 492, 44, 40, () => { Sfx.click(); PAUSE.confirm = false; overlay = 'pause'; }, { icon: 'pause' });
     };
   if (C.phase !== 'end') { if (!MOBILE) leftCl(); else { const k = CL_K(); mPiece(8, 330, 160, 208, mEdgeL() - 6, 540 - 4 - 208 * k, k, leftCl); } }
+  if (MOBILE && C.tacInfo && C.phase === 'select' && tNow - C.tacInfoT < 3.6 && TAC[C.tacInfo]) { // celular: no hay "hover", el objeto tocado se explica en una burbuja
+    const t = TAC[C.tacInfo], q = Ez.out(clamp01((tNow - C.tacInfoT) / 0.18)) * clamp01((3.6 - (tNow - C.tacInfoT)) / 0.3), k = CL_K(), bx = mEdgeL() - 2, by = 540 - 4 - 208 * k - 70;
+    const l3 = C.tacInfo === 'lens' && !C.tac.used ? 'Toca otra vez para usarla' : C.tac.armed === C.tacInfo ? 'Lista: va con tu próxima carta' : '';
+    ctx.font = `600 13px ${FONT}`; const tw = Math.max(ctx.measureText(t.d).width, ctx.measureText(t.name + ' · ' + t.when).width + 10, l3 ? ctx.measureText(l3).width : 0) + 28, bh = l3 ? 70 : 52;
+    ctx.save(); ctx.globalAlpha = q; ctx.translate(0, (1 - q) * 6); rr(bx, by - (bh - 52), tw, bh, 10); ctx.fillStyle = 'rgba(14,12,32,.95)'; ctx.fill(); ctx.strokeStyle = '#d9b56a'; ctx.lineWidth = 1.5; ctx.stroke();
+    const y0 = by - (bh - 52); text(t.name + ' · ' + t.when, bx + 14, y0 + 18, 13.5, '#fbe6b4', 'left', '800', false); text(t.d, bx + 14, y0 + 37, 13, '#d6dde6', 'left', '500', false); if (l3) text(l3, bx + 14, y0 + 56, 12.5, '#9fe08a', 'left', '700', false); ctx.restore(); }
   ctx.restore();
   if (C.phase === 'select') {
     const playB = () => { btn('Jugar carta', 800, 456, 144, 52, confirmCard, { gold: true, disabled: C.sel < 0 || !!C.waitFoe, size: 16, icon: 'play' });
@@ -3493,6 +3499,7 @@ function drawTacIcon(k, cx, cy, s) { const im = IMG['tic_' + k]; if (!im || !im.
 function tacTap(k) {
   const T = C.tac, n = (Meta.P.tac || {})[k] || 0;
   if (C.phase !== 'select' || C.waitFoe || T.used || n <= 0) { Sfx.click(); return; }
+  if (TOUCH) { const again = C.tacInfo === k && tNow - (C.tacInfoT || 0) < 4; C.tacInfo = k; C.tacInfoT = tNow; if (k === 'lens' && !again) { Sfx.click(); return; } } // celular: el primer toque explica la lupa (se gasta al usarla)
   if (k === 'lens') { const h = C.game.p2.hand; T.peekId = h[Math.floor(Math.random() * h.length)]; Meta.P.tac.lens = n - 1; Meta.save(); T.used = 'lens'; Sfx.select(); return; }
   T.armed = T.armed === k ? null : k; Sfx.select();
 }
@@ -7298,7 +7305,7 @@ function drawWorldFx() {
   F.slashes = F.slashes.filter(S => S.t < 0.45);
 }
 
-const GAME_VER = 'v0.96';
+const GAME_VER = 'v0.97';
 // ===== LOBBY (v0.9): personaje al centro en su altar, perfil, racha, evento, retos y Jugar =====
 // Iconos de píxel dibujados a mano (cada carácter = 1 píxel de arte)
 const PXI = {
